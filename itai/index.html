@@ -51,6 +51,8 @@ h2{margin:6px 0 12px;font-size:1.5rem}
 .hello .big{font-size:4.5rem;line-height:1;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
 .hello h1{margin:0;font-size:1.9rem}
+.hello.center{flex-direction:column;text-align:center;gap:8px}
+.heroPhoto{width:160px;height:160px;border-radius:50%;object-fit:cover;border:6px solid #ffd86b;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:bob 2.4s ease-in-out infinite}
 .subjects{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
 .subj{border-radius:26px;padding:20px 12px;color:#fff;text-align:center;box-shadow:0 7px 0 rgba(0,0,0,.18);transition:transform .1s}
 .subj:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
@@ -378,10 +380,15 @@ function goHome(){
   stopRec(); run=null; screen='home'; setTitle('ההרפתקה של '+KID); updateTop();
   const sc = s => `${totalStars(s)} / ${SUBJECTS[s].levels.length*Q_PER_LEVEL} ⭐`;
   app.innerHTML = `
+  ${getPhoto() ? `
+  <div class="card hello center">
+    <img class="heroPhoto" src="${getPhoto()}" alt="${KID}">
+    <h1>שלום ${KID}! 👋</h1><div class="muted">בחר נושא והתחל לצבור נקודות</div>
+  </div>` : `
   <div class="card hello">
     <div class="big">${avatarEm()}</div>
     <div><h1>שלום ${KID}! 👋</h1><div class="muted">בחר נושא והתחל לצבור נקודות</div></div>
-  </div>
+  </div>`}
   <div class="subjects">
     <button class="subj read" data-s="read"><div class="ic">📖</div><div class="nm">קריאה</div><div class="pr">${sc('read')}</div><div class="pr">💎 ${S.pts.read.toLocaleString('he-IL')} נקודות</div></button>
     <button class="subj math" data-s="math"><div class="ic">➕</div><div class="nm">חשבון</div><div class="pr">${sc('math')}</div><div class="pr">💎 ${S.pts.math.toLocaleString('he-IL')} נקודות</div></button>
