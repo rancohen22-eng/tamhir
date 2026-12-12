@@ -259,7 +259,7 @@ const BGS = [
    ========================================================= */
 const KEY = 'itai-learn-v1';
 const DEFAULT = {points:0, avatar:'cat', bg:'sky', owned:['cat','sky'],
-  progress:{math:[], read:[]}, manualRead:false, sound:true};
+  progress:{math:[], read:[]}, manualRead:false, sound:true, readInput:'mic', micOk:false};
 let S = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)) || {};
@@ -589,61 +589,117 @@ function speak(text, onFail){
   }catch(e){ speakOnline(t).catch(fail); }
 }
 function renderRead(){
-  const w = run.qs[run.i], manual = S.manualRead || !SR;
+  const w = run.qs[run.i], manual = S.manualRead;
+  const kbd = !manual && (!SR || S.readInput==='kbd');
   run.tries=0; run.locked=false;
-  app.innerHTML = levelHead() + `
-    <div class="card qcard" id="qc"><div class="muted">קרא בקול:</div><div class="word ${w.length>9?'long':''}">${w}</div><div class="fb" id="fb"></div></div>
-    ${manual ? `
-      <div class="status">📢 קרא את ${w.includes(' ')?'המשפט':'המילה'} בקול – ההורה יאשר</div>
-      <div class="row"><button class="btn green" id="yes">✔ קרא נכון</button><button class="btn red" id="no">✘ עוד לא</button></div>
-      ${!SR?'<div class="warn">הדפדפן הזה לא תומך בזיהוי קולי, לכן הורה מאשר את הקריאה. בכרום (אנדרואיד/מחשב) או בספארי (אייפד/אייפון) הזיהוי עובד אוטומטית.</div>':''}`
-    : `
+  const what = w.includes(' ')?'המשפט':'המילה';
+  let body;
+  if(manual) body = `
+      <div class="status">📢 קרא את ${what} בקול – ההורה יאשר</div>
+      <div class="row"><button class="btn green" id="yes">✔ קרא נכון</button><button class="btn red" id="no">✘ עוד לא</button></div>`;
+  else if(kbd) body = `
+      <div class="status" id="st">1. לחץ על התיבה 👇  2. לחץ על 🎙️ במקלדת  3. קרא בקול</div>
+      <div style="text-align:center;margin-top:10px">
+        <input id="kb" type="text" lang="he" dir="rtl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          placeholder="🎙️ כאן" style="font-size:2rem;width:min(92%,420px);text-align:center;padding:12px;border-radius:18px;border:4px solid #b8c4de;font-family:inherit">
+      </div>
+      <div class="heard" id="heard"></div>
+      <div class="row" id="nextRow"><button class="btn green" id="kbOk">✔ בדוק</button><button class="btn ghost" id="skip">לא מצליח 🙈</button></div>
+      ${SR?'<div class="row"><button class="parentBtn" id="toMic" style="margin:0">🎤 לחזור למיקרופון של המשחק</button></div>':''}`;
+  else body = `
       <button class="mic" id="mic">🎤</button>
       <div class="status" id="st">לחץ על המיקרופון וקרא בקול</div>
       <div class="heard" id="heard"></div>
-      <div class="row" id="nextRow"><button class="btn ghost" id="skip">לא מצליח 🙈</button></div>`}`;
+      <div class="row" id="nextRow"><button class="btn ghost" id="skip">לא מצליח 🙈</button></div>
+      <div class="row"><button class="parentBtn" id="toKbd" style="margin:0">⌨️ המיקרופון לא עובד? לחץ כאן</button></div>`;
+  app.innerHTML = levelHead() + `
+    <div class="card qcard" id="qc"><div class="muted">קרא בקול:</div><div class="word ${w.length>9?'long':''}">${w}</div><div class="fb" id="fb"></div></div>` + body;
   bindQuit();
   if(manual){
     document.getElementById('yes').onclick=()=>readDone(true);
     document.getElementById('no').onclick=()=>readDone(false);
+    return;
+  }
+  document.getElementById('skip').onclick=()=>readDone(false);
+  if(kbd){
+    const kb=document.getElementById('kb'), heard=document.getElementById('heard'), st=document.getElementById('st');
+    kb.oninput=()=>{ if(!run.locked && kb.value.trim() && isMatch(w,[kb.value])) readDone(true); };
+    const check=()=>{
+      if(run.locked) return;
+      const v=kb.value.trim(); if(!v){ kb.focus(); return; }
+      if(isMatch(w,[v])) return readDone(true);
+      heard.textContent='שמעתי: "'+v+'"'; run.tries++;
+      if(run.tries<2){ st.textContent='כמעט! נסה שוב 💪'; sfx.bad(); kb.value=''; kb.focus(); } else readDone(false);
+    };
+    document.getElementById('kbOk').onclick=check;
+    kb.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } };
+    const tm=document.getElementById('toMic'); if(tm) tm.onclick=()=>{ S.readInput='mic'; save(); renderRead(); };
   } else {
     document.getElementById('mic').onclick=startListen;
-    document.getElementById('skip').onclick=()=>readDone(false);
+    document.getElementById('toKbd').onclick=()=>{ stopRec(); S.readInput='kbd'; save(); renderRead(); };
   }
 }
 function startListen(){
   if(run.locked) return;
   const mic=document.getElementById('mic'), st=document.getElementById('st'), heard=document.getElementById('heard');
   if(rec){ stopRec(); mic.classList.remove('on'); st.textContent='לחץ על המיקרופון וקרא בקול'; return; }
+  // פעם ראשונה: בקשת הרשאת מיקרופון רגילה (עוזר בעיקר באייפון)
+  if(!S.micOk && navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+    st.textContent='⏳ מאשרים מיקרופון... (לחצו "אפשר")';
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      stream.getTracks().forEach(t=>t.stop()); S.micOk=true; save();
+      if(screen==='level' && document.getElementById('st')) document.getElementById('st').textContent='👍 מעולה! עכשיו לחץ שוב על 🎤 וקרא';
+    }).catch(err=>{
+      if(screen!=='level') return;
+      st.textContent='🎤 המיקרופון חסום'; heard.textContent='(קוד: '+(err&&err.name||'mic')+')';
+      micBlocked('not-allowed');
+    });
+    return;
+  }
   const myRun = run, myI = run.i;
-  let done=false;
+  let done=false, last=[];
   try{
-    rec = new SR(); rec.lang='he-IL'; rec.interimResults=false; rec.maxAlternatives=5; rec.continuous=false;
+    rec = new SR(); rec.lang='he-IL'; rec.interimResults=true; rec.maxAlternatives=5; rec.continuous=false;
   }catch(e){ st.textContent='לא הצלחתי להפעיל את המיקרופון'; return; }
-  const finish = res => {
-    if(done) return; done=true; rec=null; mic.classList.remove('on');
-    if(run!==myRun || run.i!==myI || screen!=='level') return;
-    if(!res.ok){
-      if(res.error==='not-allowed'||res.error==='service-not-allowed'){
-        st.textContent='🎤 המיקרופון חסום'; heard.textContent=''; micHelp(res.error);
-      } else if(res.error==='aborted'){ st.textContent='לחץ על המיקרופון וקרא בקול'; }
-      else if(res.error==='network'){ st.textContent='אין חיבור לאינטרנט – נסה שוב'; }
-      else { st.textContent='🤔 לא שמעתי, לחץ ונסה שוב'; }
+  const myRec = rec;
+  const end = (ok, err) => {
+    if(done) return; done=true; if(rec===myRec) rec=null; mic.classList.remove('on');
+    try{ myRec.abort(); }catch(e){}
+    if(run!==myRun || run.i!==myI || screen!=='level' || run.locked) return;
+    if(ok) return readDone(true);
+    if(last.length){                       // שמענו משהו אבל זו לא המילה
+      run.tries++;
+      if(run.tries<2){ st.textContent='כמעט! נסה שוב 💪'; sfx.bad(); } else readDone(false);
       return;
     }
-    heard.textContent = 'שמעתי: "' + res.alts[0] + '"';
-    if(isMatch(run.qs[run.i], res.alts)) readDone(true);
-    else {
-      run.tries++;
-      if(run.tries<2){ st.textContent='כמעט! נסה שוב 💪'; sfx.bad(); }
-      else readDone(false);
-    }
+    if(err==='not-allowed'||err==='service-not-allowed'){ st.textContent='🎤 המיקרופון חסום'; heard.textContent='(קוד: '+err+')'; micBlocked(err); }
+    else if(err==='aborted'){ st.textContent='לחץ על המיקרופון וקרא בקול'; }
+    else if(err==='network'){ st.textContent='אין חיבור לאינטרנט – נסה שוב'; }
+    else { st.textContent='🤔 לא שמעתי, לחץ ונסה שוב'; if(err && err!=='no-speech') heard.textContent='(קוד: '+err+')'; }
   };
-  rec.onresult = e => { const alts=[]; for(const res of e.results) for(let k=0;k<res.length;k++) alts.push(res[k].transcript); finish({ok:true,alts}); };
-  rec.onerror  = e => finish({ok:false,error:e.error});
-  rec.onend    = () => finish({ok:false,error:'no-speech'});
+  rec.onresult = e => {
+    const alts=[]; for(const res of e.results) for(let k=0;k<res.length;k++) if(res[k].transcript) alts.push(res[k].transcript);
+    if(!alts.length) return;
+    last=alts; heard.textContent='שמעתי: "'+alts[0]+'"';
+    if(isMatch(run.qs[run.i], alts)) end(true);
+  };
+  rec.onerror  = e => end(false, e.error);
+  rec.onend    = () => end(false, 'no-speech');
   try{ rec.start(); mic.classList.add('on'); st.textContent='🔴 מקשיב... קרא עכשיו'; heard.textContent=''; }
-  catch(e){ rec=null; st.textContent='לא הצלחתי להפעיל את המיקרופון'; }
+  catch(e){ rec=null; st.textContent='לא הצלחתי להפעיל את המיקרופון'; heard.textContent='(קוד: '+(e&&e.name)+')'; }
+}
+// כשהמיקרופון של המשחק חסום – עוברים אוטומטית להכתבה דרך המקלדת
+function micBlocked(err){
+  S.readInput='kbd'; save();
+  setTimeout(()=>{
+    if(screen!=='level' || !run || run.locked) return;
+    renderRead();
+    const st=document.getElementById('st');
+    toast('⌨️ עברנו להקלטה דרך המקלדת');
+    const h=document.getElementById('heard');
+    if(h){ h.innerHTML='<button class="parentBtn" id="fixMic" style="margin:0">איך מתקנים את המיקרופון? ('+err+')</button>';
+      document.getElementById('fixMic').onclick=()=>micHelp(err); }
+  }, 900);
 }
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
 function micHelp(err){
@@ -740,15 +796,15 @@ function parentGate(){
 function settings(){
   const sw=(id,on,a,b)=>`<button class="switch ${on?'on':''}" id="${id}">${on?a:b}</button>`;
   modal(`<h2>⚙️ הגדרות הורים</h2>
-    <div class="opt"><div><b>בדיקת קריאה</b><div class="muted" style="font-size:.9rem">זיהוי קולי אוטומטי, או שהורה מאשר ידנית</div></div>
-      ${sw('mr',!S.manualRead,'🎤 אוטומטי','👨‍👩‍👦 הורה')}</div>
+    <div class="opt"><div><b>בדיקת קריאה</b><div class="muted" style="font-size:.9rem">מיקרופון המשחק / הכתבה במקלדת / הורה מאשר (לחצו להחלפה)</div></div>
+      <button class="switch on" id="mr">${S.manualRead?'👨‍👩‍👦 הורה':S.readInput==='kbd'?'⌨️ מקלדת':'🎤 מיקרופון'}</button></div>
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
     <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><button class="switch" id="gift">🎁 +100</button></div>
     <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
     <div class="row"><button class="btn" data-close>סגירה</button></div>`);
-  document.getElementById('mr').onclick=()=>{ S.manualRead=!S.manualRead; save(); settings(); };
+  document.getElementById('mr').onclick=()=>{ if(S.manualRead){ S.manualRead=false; S.readInput='mic'; S.micOk=false; } else if(S.readInput==='kbd'){ S.manualRead=true; } else { S.readInput='kbd'; } save(); settings(); };
   document.getElementById('snd').onclick=()=>{ S.sound=!S.sound; save(); settings(); };
   document.getElementById('sndTest').onclick=()=>{ const o=S.sound; S.sound=true; sfx.good(); S.sound=o; speak('שָׁלוֹם אִיתַי', ()=>toast('🔇 ההקראה לא עבדה – בדקו עוצמת קול / חיבור לאינטרנט')); };
   document.getElementById('gift').onclick=()=>{ award(100); sfx.buy(); if(screen==='home') goHome(); };
