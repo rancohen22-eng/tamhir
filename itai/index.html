@@ -278,10 +278,22 @@ const avatarEm = () => (AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]).em;
    צלילים ואפקטים
    ========================================================= */
 let AC=null;
+// באייפון: מאפשר צליל גם כשמתג השקט פועל (iOS 17+)
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+function audioUnlock(){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state!=='running') AC.resume();
+    // צליל שקט קצר "משחרר" את האודיו בספארי
+    const b=AC.createBuffer(1,1,22050), src=AC.createBufferSource(); src.buffer=b; src.connect(AC.destination); src.start(0);
+  }catch(e){}
+}
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,audioUnlock,{passive:true}));
 function tone(freq, dur, when=0, type='sine', vol=.18){
   if(!S.sound) return;
   try{
     AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state!=='running') AC.resume();
     const t=AC.currentTime+when, o=AC.createOscillator(), g=AC.createGain();
     o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur);
@@ -545,12 +557,36 @@ function isMatch(target, alts){
   }
   return false;
 }
-function speak(text){
+/* הקראה בקול: קול עברי של המכשיר, ואם אין – קול עברי מהאינטרנט */
+let heVoice=null;
+function pickVoice(){
+  try{ const vs=speechSynthesis.getVoices();
+    heVoice = vs.find(v=>/^he|^iw/i.test(v.lang||'')) || vs.find(v=>/hebrew|עברית|carmit/i.test(v.name||'')) || null; }catch(e){}
+}
+if('speechSynthesis' in window){ pickVoice(); try{ speechSynthesis.onvoiceschanged=pickVoice; }catch(e){} }
+let ttsAudio=null;
+function speakOnline(text){
   try{
-    const u=new SpeechSynthesisUtterance(norm(text)); u.lang='he-IL'; u.rate=.8;
-    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('he')); if(v) u.voice=v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  }catch(e){}
+    if(ttsAudio){ ttsAudio.pause(); }
+    ttsAudio = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=he&ttsspeed=0.8&q='+encodeURIComponent(text));
+    return ttsAudio.play();
+  }catch(e){ return Promise.reject(e); }
+}
+function speak(text, onFail){
+  const t = text.replace(/[׳'"״]/g,'');
+  const fail = () => { if(onFail) onFail(); };
+  if(!('speechSynthesis' in window)){ speakOnline(t).catch(fail); return; }
+  pickVoice();
+  if(!heVoice){ speakOnline(t).catch(fail); return; }   // אין קול עברי במכשיר
+  let started=false;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t); u.lang='he-IL'; u.voice=heVoice; u.rate=.8; u.volume=1;
+    u.onstart=()=>{ started=true; };
+    u.onerror=()=>{ if(!started){ started=true; speakOnline(t).catch(fail); } };
+    setTimeout(()=>speechSynthesis.speak(u), 60);       // השהייה קצרה אחרי cancel (באג בכרום/ספארי)
+    setTimeout(()=>{ if(!started){ started=true; try{speechSynthesis.cancel();}catch(e){} speakOnline(t).catch(fail); } }, 1800);
+  }catch(e){ speakOnline(t).catch(fail); }
 }
 function renderRead(){
   const w = run.qs[run.i], manual = S.manualRead || !SR;
@@ -620,8 +656,9 @@ function readDone(ok){
   let row=document.getElementById('nextRow');
   if(!row){ row=document.createElement('div'); row.className='row'; row.id='nextRow'; app.appendChild(row); }
   else document.querySelectorAll('#yes,#no').forEach(b=>b.parentElement.style.display='none');
-  row.innerHTML = `${'speechSynthesis' in window?'<button class="btn gold" id="hear">🔊 שמע</button>':''}<button class="btn" id="nx">הבא ⬅</button>`;
-  document.getElementById('hear')?.addEventListener('click',()=>speak(w));
+  row.innerHTML = `<button class="btn gold" id="hear">🔊 שמע</button><button class="btn" id="nx">הבא ⬅</button>`;
+  document.getElementById('hear')?.addEventListener('click',()=>speak(w,()=>toast('🔇 לא הצלחתי להשמיע – בדקו שהעוצמה פתוחה')));
+  speak(w);
   document.getElementById('nx').onclick=nextQ;
   const mic=document.getElementById('mic'); if(mic) mic.style.opacity=.4;
 }
@@ -687,11 +724,13 @@ function settings(){
       ${sw('mr',!S.manualRead,'🎤 אוטומטי','👨‍👩‍👦 הורה')}</div>
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
     <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><button class="switch" id="gift">🎁 +100</button></div>
+    <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
     <div class="row"><button class="btn" data-close>סגירה</button></div>`);
   document.getElementById('mr').onclick=()=>{ S.manualRead=!S.manualRead; save(); settings(); };
   document.getElementById('snd').onclick=()=>{ S.sound=!S.sound; save(); settings(); };
+  document.getElementById('sndTest').onclick=()=>{ const o=S.sound; S.sound=true; sfx.good(); S.sound=o; speak('שָׁלוֹם אִיתַי', ()=>toast('🔇 ההקראה לא עבדה – בדקו עוצמת קול / חיבור לאינטרנט')); };
   document.getElementById('gift').onclick=()=>{ award(100); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('reset').onclick=()=>{
     if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); closeModal(); goHome(); }
