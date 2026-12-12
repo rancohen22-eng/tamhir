@@ -30,6 +30,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .points{margin-inline-start:auto;display:flex;align-items:center;gap:6px;background:linear-gradient(#fff6cf,#ffe58a);border:3px solid #f5c518;
   border-radius:999px;padding:4px 14px;font-weight:800;font-size:1.35rem;box-shadow:0 3px 0 #d9a700;position:relative}
 .points.bump{animation:bump .5s}
+#pts-math{background:linear-gradient(#dff3ff,#9fd8ff);border-color:#2f80ed;box-shadow:0 3px 0 #1d5fb8}
+#pts-read{background:linear-gradient(#ffe6ee,#ffb3c8);border-color:#ff4f81;box-shadow:0 3px 0 #c9305d}
+.points.dim{opacity:.45}
+@media (max-width:480px){.points{font-size:1.05rem;padding:3px 9px;gap:3px}#topTitle{font-size:.95rem}#topAvatar{font-size:1.6rem}#homeBtn{width:42px;height:42px;font-size:1.3rem}}
 @keyframes bump{30%{transform:scale(1.25)}100%{transform:scale(1)}}
 .floatPts{position:fixed;z-index:60;font-weight:800;font-size:1.6rem;color:#e0a100;text-shadow:0 2px 0 #fff;pointer-events:none;animation:floatUp 1.1s ease-out forwards}
 @keyframes floatUp{to{transform:translateY(-60px);opacity:0}}
@@ -149,7 +153,8 @@ h2{margin:6px 0 12px;font-size:1.5rem}
   <button id="homeBtn" aria-label="בית">🏠</button>
   <div id="topAvatar"></div>
   <div id="topTitle">ההרפתקה של איתי</div>
-  <div class="points" id="points" title="נקודות"><span>💎</span><span id="pointsVal">0</span></div>
+  <div class="points" id="pts-read" title="נקודות קריאה"><span>📖</span><span class="v">0</span></div>
+  <div class="points" id="pts-math" title="נקודות חשבון" style="margin-inline-start:0"><span>➕</span><span class="v">0</span></div>
 </div>
 <main id="app"></main>
 <div id="modal"></div>
@@ -258,12 +263,17 @@ const BGS = [
    שמירת מצב
    ========================================================= */
 const KEY = 'itai-learn-v1';
-const DEFAULT = {points:0, avatar:'cat', bg:'sky', owned:['cat','sky'],
+const DEFAULT = {pts:{read:0, math:0}, avatar:'cat', bg:'sky', owned:['cat','sky'],
   progress:{math:[], read:[]}, manualRead:false, sound:true, readInput:'mic', micOk:false};
 let S = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)) || {};
-       return {...DEFAULT, ...s, progress:{...DEFAULT.progress, ...(s.progress||{})}}; }
+       const o = {...DEFAULT, ...s, progress:{...DEFAULT.progress, ...(s.progress||{})}, pts:{...DEFAULT.pts, ...(s.pts||{})}};
+       if(typeof s.points==='number'){   // מעבר מגרסה עם ניקוד משותף: הנקודות הולכות לנושא עם יותר כוכבים
+         const st = k => (o.progress[k]||[]).reduce((a,b)=>a+(b||0),0);
+         o.pts[st('math')>st('read')?'math':'read'] += s.points; delete o.points;
+       }
+       return o; }
   catch(e){ return JSON.parse(JSON.stringify(DEFAULT)); }
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -316,25 +326,28 @@ function confetti(n=60){
     document.body.appendChild(d); setTimeout(()=>d.remove(),4200);
   }
 }
-function award(pts){
-  S.points += pts; save(); updateTop(true);
-  const p=document.getElementById('points').getBoundingClientRect();
+function award(pts, subj){
+  S.pts[subj] += pts; save(); updateTop(subj);
+  const p=document.getElementById('pts-'+subj).getBoundingClientRect();
   const f=document.createElement('div'); f.className='floatPts'; f.textContent='+'+pts;
   f.style.left=(p.left+10)+'px'; f.style.top=(p.bottom+4)+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),1200);
 }
 function updateTop(bump){
-  document.getElementById('pointsVal').textContent = S.points.toLocaleString('he-IL');
+  ['read','math'].forEach(k=>{ const el=document.getElementById('pts-'+k);
+    el.querySelector('.v').textContent = S.pts[k].toLocaleString('he-IL');
+    el.classList.toggle('dim', !!(run && run.subj!==k) || (screen==='map' && mapSubj!==k)); });
   document.getElementById('topAvatar').textContent = avatarEm();
   document.body.style.background = (BGS.find(b=>b.id===S.bg)||BGS[0]).css;
   document.body.style.backgroundAttachment='fixed';
-  if(bump){ const el=document.getElementById('points'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  if(bump===true) bump=['read','math'];
+  if(bump) [].concat(bump).forEach(k=>{ const el=document.getElementById('pts-'+k); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); });
 }
 
 /* =========================================================
    ניווט
    ========================================================= */
 const app = document.getElementById('app');
-let screen = 'home', shopTab = 'av', run = null, rec = null;
+let screen = 'home', shopTab = 'av', run = null, rec = null, mapSubj = null;
 function setTitle(t){ document.getElementById('topTitle').textContent = t; }
 function stopRec(){ if(rec){ try{ rec.abort(); }catch(e){} rec=null; } }
 document.getElementById('homeBtn').onclick = () => { sfx.tap(); goHome(); };
@@ -349,11 +362,11 @@ function goHome(){
     <div><h1>שלום ${KID}! 👋</h1><div class="muted">בחר נושא והתחל לצבור נקודות</div></div>
   </div>
   <div class="subjects">
-    <button class="subj read" data-s="read"><div class="ic">📖</div><div class="nm">קריאה</div><div class="pr">${sc('read')}</div></button>
-    <button class="subj math" data-s="math"><div class="ic">➕</div><div class="nm">חשבון</div><div class="pr">${sc('math')}</div></button>
+    <button class="subj read" data-s="read"><div class="ic">📖</div><div class="nm">קריאה</div><div class="pr">${sc('read')}</div><div class="pr">💎 ${S.pts.read.toLocaleString('he-IL')} נקודות</div></button>
+    <button class="subj math" data-s="math"><div class="ic">➕</div><div class="nm">חשבון</div><div class="pr">${sc('math')}</div><div class="pr">💎 ${S.pts.math.toLocaleString('he-IL')} נקודות</div></button>
   </div>
   <div class="card">
-    <div class="shopHead"><h2>🎁 חנות המתנות</h2><div class="muted">יש לך ${S.points.toLocaleString('he-IL')} 💎</div></div>
+    <div class="shopHead"><h2>🎁 חנות המתנות</h2><div class="muted">📖 ${S.pts.read.toLocaleString('he-IL')} · ➕ ${S.pts.math.toLocaleString('he-IL')}</div></div>
     <div class="tabs">
       <button class="tab ${shopTab==='av'?'on':''}" data-t="av">🐾 דמויות</button>
       <button class="tab ${shopTab==='bg'?'on':''}" data-t="bg">🎨 רקעים</button>
@@ -374,34 +387,37 @@ function shopItem(it){
   let btn;
   if(sel) btn = `<button class="usedBtn">✔ נבחר</button>`;
   else if(owned) btn = `<button class="useBtn" data-use="${it.id}">בחר</button>`;
-  else btn = `<button class="price ${S.points<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
+  else btn = `<button class="price ${maxPts()<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
   return `<div class="item ${sel?'sel':''}">${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
 }
+const maxPts = () => Math.max(S.pts.read, S.pts.math);
 const findItem = id => AVATARS.find(a=>a.id===id) || BGS.find(b=>b.id===id);
 function buy(id, btn){
   const it = findItem(id);
-  if(S.points < it.price){
+  if(maxPts() < it.price){
     sfx.bad(); btn.closest('.item').classList.add('shake');
     setTimeout(()=>btn.closest('.item')?.classList.remove('shake'),400);
-    modal(`<div style="font-size:3rem">😅</div><h2>חסרות לך עוד ${(it.price-S.points).toLocaleString('he-IL')} 💎</h2>
-      <div class="muted">פתור עוד תרגילים וקרא עוד מילים כדי לצבור נקודות!</div>
+    modal(`<div style="font-size:3rem">😅</div><h2>חסרות לך עוד ${(it.price-maxPts()).toLocaleString('he-IL')} נקודות</h2>
+      <div class="muted">משלמים מנקודות של נושא אחד: 📖 קריאה (${S.pts.read.toLocaleString('he-IL')}) או ➕ חשבון (${S.pts.math.toLocaleString('he-IL')}).<br>קרא עוד מילים או פתור עוד תרגילים!</div>
       <div class="row"><button class="btn" data-close>הבנתי</button></div>`);
     return;
   }
   const pic = it.em ? `<div style="font-size:4rem">${it.em}</div>` : `<div class="sw" style="height:80px;border-radius:18px;background:${it.css}"></div>`;
-  modal(`${pic}<h2>לקנות את "${it.name}"?</h2><div class="muted">המחיר: ${it.price.toLocaleString('he-IL')} 💎</div>
-    <div class="row"><button class="btn green" id="yes">כן, קנה! 🛒</button><button class="btn ghost" data-close>לא עכשיו</button></div>`);
-  document.getElementById('yes').onclick = () => {
-    S.points -= it.price; S.owned.push(it.id);
+  modal(`${pic}<h2>לקנות את "${it.name}"?</h2><div class="muted">המחיר: ${it.price.toLocaleString('he-IL')} נקודות · במה משלמים?</div>
+    <div class="row">${['read','math'].filter(k=>S.pts[k]>=it.price).map(k=>`<button class="btn ${k==='read'?'red':''}" data-pay="${k}">${k==='read'?'📖 נקודות קריאה':'➕ נקודות חשבון'} (${S.pts[k].toLocaleString('he-IL')})</button>`).join('')}</div>
+    <div class="row"><button class="btn ghost" data-close>לא עכשיו</button></div>`);
+  M.querySelectorAll('[data-pay]').forEach(b=>b.onclick = () => {
+    const k=b.dataset.pay; if(S.pts[k]<it.price || S.owned.includes(it.id)) return;
+    S.pts[k] -= it.price; S.owned.push(it.id);
     if(it.em) S.avatar=it.id; else S.bg=it.id;
-    save(); closeModal(); sfx.buy(); confetti(50); goHome(); updateTop(true);
-  };
+    save(); closeModal(); sfx.buy(); confetti(50); goHome(); updateTop(k);
+  });
 }
 function equip(id){ const it=findItem(id); if(it.em) S.avatar=id; else S.bg=id; save(); sfx.tap(); goHome(); }
 
 /* ---------- מפה ---------- */
 function goMap(subj){
-  stopRec(); run=null; screen='map'; const SB=SUBJECTS[subj]; setTitle(SB.icon+' '+SB.name); updateTop();
+  stopRec(); run=null; screen='map'; mapSubj=subj; const SB=SUBJECTS[subj]; setTitle(SB.icon+' '+SB.name); updateTop();
   const L = SB.levels, xs=[50,78,50,22], pts=[], parts=[];
   let y=70, lastTier=-1;
   L.forEach((lv,i)=>{
@@ -460,7 +476,7 @@ function startLevel(subj, idx){
     qs = [...lv.words].sort(()=>Math.random()-.5).slice(0,Q_PER_LEVEL);
   }
   run = {subj, idx, lv, qs, i:0, results:[], earned:0};
-  screen='level'; setTitle(SUBJECTS[subj].icon+' שלב '+(idx+1)); renderQ();
+  screen='level'; setTitle(SUBJECTS[subj].icon+' שלב '+(idx+1)); updateTop(); renderQ();
 }
 function levelHead(){
   const dots = run.qs.map((_,k)=>`<div class="dot ${k<run.results.length?(run.results[k]?'ok':'no'):(k===run.i?'cur':'')}"></div>`).join('');
@@ -470,9 +486,9 @@ function bindQuit(){ document.getElementById('quit').onclick=()=>{ sfx.tap(); go
 function renderQ(){ window.scrollTo(0,0); (run.subj==='math'?renderMath:renderRead)(); }
 function answered(ok){
   run.results.push(ok);
-  if(ok){ const pts=TIERS[run.lv.tier].pts; run.earned+=pts; award(pts); sfx.good(); } else sfx.bad();
+  if(ok){ const pts=TIERS[run.lv.tier].pts; run.earned+=pts; award(pts, run.subj); sfx.good(); } else sfx.bad();
 }
-function nextQ(){ run.i++; if(run.i>=run.qs.length) finish(); else renderQ(); }
+function nextQ(){ if(!run || screen!=="level") return; run.i++; if(run.i>=run.qs.length) finish(); else renderQ(); }
 const PRAISE=['כל הכבוד!','מעולה!','אלוף!','יופי!','וואו!','מדהים!','צדקת!','איזה תותח!'];
 const praise = () => PRAISE[r(0,PRAISE.length-1)]+' 🎉';
 
@@ -769,7 +785,7 @@ function finish(){
       <button class="btn ghost" id="map">🗺️ למפה</button>
     </div></div>`;
   app.querySelectorAll('.bigStars span').forEach((s,k)=>setTimeout(()=>{ s.classList.add('show'); if(k<stars) sfx.star(k); },300+k*280));
-  if(bonus) setTimeout(()=>award(bonus), 1900);
+  if(bonus) setTimeout(()=>award(bonus, subj), 1900);
   if(passed) setTimeout(()=>confetti(stars===5?90:50), 1700);
   document.getElementById('again').onclick=()=>startLevel(subj,idx);
   document.getElementById('map').onclick=()=>goMap(subj);
@@ -799,7 +815,7 @@ function settings(){
     <div class="opt"><div><b>בדיקת קריאה</b><div class="muted" style="font-size:.9rem">מיקרופון המשחק / הכתבה במקלדת / הורה מאשר (לחצו להחלפה)</div></div>
       <button class="switch on" id="mr">${S.manualRead?'👨‍👩‍👦 הורה':S.readInput==='kbd'?'⌨️ מקלדת':'🎤 מיקרופון'}</button></div>
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
-    <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><button class="switch" id="gift">🎁 +100</button></div>
+    <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><div style="display:flex;gap:6px"><button class="switch" id="giftR">📖 +100</button><button class="switch" id="giftM">➕ +100</button></div></div>
     <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
@@ -807,7 +823,8 @@ function settings(){
   document.getElementById('mr').onclick=()=>{ if(S.manualRead){ S.manualRead=false; S.readInput='mic'; S.micOk=false; } else if(S.readInput==='kbd'){ S.manualRead=true; } else { S.readInput='kbd'; } save(); settings(); };
   document.getElementById('snd').onclick=()=>{ S.sound=!S.sound; save(); settings(); };
   document.getElementById('sndTest').onclick=()=>{ const o=S.sound; S.sound=true; sfx.good(); S.sound=o; speak('שָׁלוֹם אִיתַי', ()=>toast('🔇 ההקראה לא עבדה – בדקו עוצמת קול / חיבור לאינטרנט')); };
-  document.getElementById('gift').onclick=()=>{ award(100); sfx.buy(); if(screen==='home') goHome(); };
+  document.getElementById('giftR').onclick=()=>{ award(100,'read'); sfx.buy(); if(screen==='home') goHome(); };
+  document.getElementById('giftM').onclick=()=>{ award(100,'math'); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('reset').onclick=()=>{
     if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); closeModal(); goHome(); }
   };
