@@ -266,7 +266,7 @@ const AVATARS = [
   {id:'alien', em:'👽', name:'חייזר',    price:3000},
   {id:'ninja', em:'🥷', name:'נינג׳ה',   price:4000},
   {id:'king',  em:'👑', name:'מלך',      price:5000},
-  {id:'itai',  em:'🧒', name:'איתי!',    price:6000, photo:true},   // הדמות הכי יקרה – עם התמונה של איתי
+  {id:'itai',  em:'🧒', name:'איתי!',    price:6000, img:'itai-avatar.svg'},   // הדמות הכי יקרה – עם התמונה של איתי
 ];
 const BGS = [
   {id:'sky',    name:'שמיים',  price:0,    css:'linear-gradient(#8fd3ff,#e0f4ff)'},
@@ -305,7 +305,7 @@ const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
 const PHOTO_KEY='itai-photo';
 const DEFAULT_PHOTO='itai.jpg';   // התמונה של איתי (אפשר להחליף באזור ההורים)
 const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY) || DEFAULT_PHOTO; }catch(e){ return DEFAULT_PHOTO; } };
-const avHtml = a => { if(a.photo){ const ph=getPhoto(); if(ph) return `<img class="avimg" src="${ph}" alt="${KID}">`; } return a.em; };
+const avHtml = a => a.img ? `<img class="avimg" src="${a.img}" alt="${a.name}">` : a.em;
 const avatarEm = () => avHtml(AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]);
 
 /* =========================================================
@@ -417,7 +417,7 @@ function shopItem(it){
   if(sel) btn = `<button class="usedBtn">✔ נבחר</button>`;
   else if(owned) btn = `<button class="useBtn" data-use="${it.id}">בחר</button>`;
   else btn = `<button class="price ${maxPts()<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
-  return `<div class="item ${sel?'sel':''} ${it.photo?'legend':''}">${it.photo?'<div class="legTag">👑 הכי יקרה</div>':''}${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
+  return `<div class="item ${sel?'sel':''} ${it.img?'legend':''}">${it.img?'<div class="legTag">👑 הכי יקרה</div>':''}${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
 }
 const maxPts = () => Math.max(S.pts.read, S.pts.math);
 const findItem = id => AVATARS.find(a=>a.id===id) || BGS.find(b=>b.id===id);
@@ -891,7 +891,7 @@ function settings(){
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
     <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><div style="display:flex;gap:6px"><button class="switch" id="giftR">📖 +100</button><button class="switch" id="giftM">➕ +100</button></div></div>
     <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
-    <div class="opt"><div><b>התמונה של ${KID}</b><div class="muted" style="font-size:.9rem">במסך הפתיחה ובדמות "${KID}!" בחנות</div></div>
+    <div class="opt"><div><b>התמונה של ${KID}</b><div class="muted" style="font-size:.9rem">התמונה הגדולה במסך הפתיחה</div></div>
       <div style="display:flex;gap:6px;align-items:center">${getPhoto()?`<img class="avimg" style="font-size:2.2rem" src="${getPhoto()}">`:''}<button class="switch" id="photoBtn">📷 ${getPhoto()?'החלפה':'בחירה'}</button></div></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
