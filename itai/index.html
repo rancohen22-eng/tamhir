@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ההרפתקה של איתי">
+<meta name="theme-color" content="#4f8cff">
+<title>ההרפתקה של איתי</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Noto+Sans+Hebrew:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2d42;--accent:#4f8cff;--good:#2ecc71;--bad:#ff5a5f;--gold:#ffc83d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:'Rubik',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:var(--ink);min-height:100vh;
+  background:linear-gradient(#8fd3ff,#e0f4ff);background-attachment:fixed;-webkit-user-select:none;user-select:none;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+/* ---------- top bar ---------- */
+#topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 12px rgba(0,0,0,.1)}
+#homeBtn{font-size:1.6rem;background:#eef3ff;border-radius:14px;width:48px;height:48px}
+#topAvatar{font-size:2rem;line-height:1}
+#topTitle{font-weight:800;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.points{margin-inline-start:auto;display:flex;align-items:center;gap:6px;background:linear-gradient(#fff6cf,#ffe58a);border:3px solid #f5c518;
+  border-radius:999px;padding:4px 14px;font-weight:800;font-size:1.35rem;box-shadow:0 3px 0 #d9a700;position:relative}
+.points.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25)}100%{transform:scale(1)}}
+.floatPts{position:fixed;z-index:60;font-weight:800;font-size:1.6rem;color:#e0a100;text-shadow:0 2px 0 #fff;pointer-events:none;animation:floatUp 1.1s ease-out forwards}
+@keyframes floatUp{to{transform:translateY(-60px);opacity:0}}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+.card{background:#fff;border-radius:26px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.07),0 10px 26px rgba(0,0,0,.1)}
+.btn{background:var(--accent);color:#fff;font-size:1.2rem;font-weight:800;padding:14px 24px;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.2);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn.green{background:var(--good)} .btn.red{background:var(--bad)} .btn.gray{background:#b9c0cf} .btn.gold{background:#f5b800;color:#5a3d00}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid #dbe3f2;box-shadow:0 4px 0 #dbe3f2}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+h2{margin:6px 0 12px;font-size:1.5rem}
+.muted{color:#7a8199}
+/* ---------- home ---------- */
+.hello{display:flex;align-items:center;gap:16px}
+.hello .big{font-size:4.5rem;line-height:1;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.hello h1{margin:0;font-size:1.9rem}
+.subjects{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.subj{border-radius:26px;padding:20px 12px;color:#fff;text-align:center;box-shadow:0 7px 0 rgba(0,0,0,.18);transition:transform .1s}
+.subj:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.subj .ic{font-size:3.4rem}
+.subj .nm{font-size:1.7rem;font-weight:800;margin:4px 0}
+.subj .pr{font-size:1rem;opacity:.95}
+.subj.read{background:linear-gradient(135deg,#ff8a5c,#ff4f81)}
+.subj.math{background:linear-gradient(135deg,#43c6ac,#2f80ed)}
+.shopHead{display:flex;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:8px;margin:8px 0 14px}
+.tab{flex:1;padding:10px;border-radius:14px;background:#eef1f7;font-weight:700;font-size:1.05rem}
+.tab.on{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.item{background:#f6f8fc;border-radius:20px;padding:10px 6px 12px;text-align:center;border:3px solid transparent;position:relative}
+.item.sel{border-color:var(--good);background:#eafff2}
+.item .em{font-size:2.8rem;height:64px;display:flex;align-items:center;justify-content:center}
+.item .sw{height:56px;border-radius:14px;margin:4px 6px 8px;border:2px solid rgba(0,0,0,.08)}
+.item .nm{font-weight:700;margin:2px 0 8px}
+.item button{width:92%;padding:8px 4px;border-radius:12px;font-weight:800;font-size:1rem}
+.price{background:#ffe58a;color:#6b4c00}
+.price.cant{background:#e9ecf2;color:#9aa1b2}
+.useBtn{background:var(--accent);color:#fff}
+.usedBtn{background:var(--good);color:#fff}
+.lockTag{position:absolute;top:6px;inset-inline-start:8px;font-size:1rem}
+.parentBtn{display:block;margin:22px auto 0;background:transparent;color:#5d6580;font-size:1rem;text-decoration:underline}
+/* ---------- map ---------- */
+.mapWrap{position:relative;margin:4px auto 30px;max-width:520px}
+.mapWrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;font-size:2rem;font-weight:800;color:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 7px 0 rgba(0,0,0,.22);border:5px solid #fff}
+.node.locked{background:#b7bfd0!important;color:#eef1f7;font-size:1.6rem}
+.node.cur{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 7px 0 rgba(0,0,0,.22),0 0 0 14px rgba(255,255,255,.55)}}
+.nstars{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:1.05rem;letter-spacing:-1px;background:rgba(255,255,255,.92);
+  padding:2px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.nstars .on{color:#ffb800} .nstars .off{color:#cfd5e2}
+.ntitle{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:.85rem;font-weight:700;background:rgba(255,255,255,.8);padding:1px 8px;border-radius:8px}
+.pawn{position:absolute;transform:translate(-50%,-100%);font-size:2.6rem;animation:bob 1.6s ease-in-out infinite;pointer-events:none;z-index:3}
+.tierChip{position:absolute;transform:translate(-50%,-50%);left:50%;color:#fff;font-weight:800;padding:6px 18px;border-radius:999px;font-size:1.05rem;
+  box-shadow:0 4px 0 rgba(0,0,0,.18);white-space:nowrap}
+.mapHead{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.rule{font-size:.95rem;background:rgba(255,255,255,.85);border-radius:14px;padding:8px 12px;text-align:center;margin:8px 0}
+/* ---------- level ---------- */
+.lvlHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lvlHead .x{width:46px;height:46px;border-radius:14px;background:#fff;font-size:1.4rem;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.lvlHead .t{font-weight:800;font-size:1.2rem;flex:1}
+.dots{display:flex;gap:6px}
+.dot{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.75);border:3px solid #fff}
+.dot.cur{background:var(--gold)} .dot.ok{background:var(--good)} .dot.no{background:var(--bad)}
+.qcard{text-align:center;padding:26px 14px;transition:background .2s}
+.qcard.ok{background:#e4ffe9} .qcard.no{background:#ffe8e8}
+.eq{direction:ltr;font-size:3rem;font-weight:800;letter-spacing:1px;display:inline-flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.col{direction:ltr;display:inline-grid;grid-template-columns:auto auto;font-size:2.8rem;font-weight:800;font-variant-numeric:tabular-nums;font-family:'Rubik',monospace;line-height:1.15}
+.col .n{text-align:right;letter-spacing:4px}
+.col .op{padding-right:12px;color:var(--accent)}
+.col .ln{grid-column:1/3;border-top:5px solid var(--ink);margin:4px 0}
+.ansBox{display:inline-block;min-width:150px;padding:6px 16px;border-radius:16px;border:4px dashed #b8c4de;font-size:2.8rem;font-weight:800;direction:ltr;min-height:72px;background:#fbfcff}
+.ansBox.filled{border-style:solid;border-color:var(--accent)}
+.pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:380px;margin:16px auto 0}
+.pad button{font-size:2rem;font-weight:800;padding:14px 0;border-radius:18px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.pad button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.pad .ok{background:var(--good);color:#fff} .pad .del{background:#ffe1a8}
+.fb{font-size:1.6rem;font-weight:800;margin-top:14px;min-height:2rem}
+.fb.ok{color:#18a957} .fb.no{color:#e0393e}
+.word{font-family:'Noto Sans Hebrew','Arial Hebrew',Arial,sans-serif;font-size:4.2rem;font-weight:700;line-height:1.6;word-break:break-word}
+.word.long{font-size:2.7rem}
+.mic{display:block;margin:18px auto 6px;width:130px;height:130px;border-radius:50%;font-size:3.6rem;background:linear-gradient(#ff6a88,#ff4f5e);color:#fff;
+  box-shadow:0 8px 0 #c7303f}
+.mic:active{transform:translateY(4px);box-shadow:0 4px 0 #c7303f}
+.mic.on{animation:rec 1s infinite;background:linear-gradient(#ff3b3b,#d90000)}
+@keyframes rec{50%{box-shadow:0 8px 0 #c7303f,0 0 0 22px rgba(255,59,59,.25)}}
+.status{text-align:center;font-size:1.25rem;font-weight:600;margin-top:8px;min-height:1.8rem}
+.heard{text-align:center;font-size:1.05rem;color:#5d6580;min-height:1.5rem}
+/* ---------- result ---------- */
+.result{text-align:center}
+.bigStars{font-size:3.2rem;letter-spacing:4px;margin:10px 0}
+.bigStars span{display:inline-block;opacity:0;transform:scale(0)}
+.bigStars span.show{animation:pop .45s forwards}
+@keyframes pop{60%{opacity:1;transform:scale(1.4)}100%{opacity:1;transform:scale(1)}}
+.bigStars .off{filter:grayscale(1);opacity:.25}
+.earn{font-size:1.6rem;font-weight:800;color:#c58a00}
+/* ---------- modal & fx ---------- */
+#modal{position:fixed;inset:0;z-index:50;background:rgba(20,25,45,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.show{display:flex}
+#modal .card{max-width:420px;width:100%;text-align:center;animation:pop .3s forwards}
+#modal input{font-size:1.8rem;width:160px;text-align:center;padding:8px;border-radius:14px;border:3px solid #dbe3f2;font-family:inherit;direction:ltr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid #eef1f7;text-align:start}
+.switch{min-width:110px;padding:8px 10px;border-radius:12px;font-weight:700;background:#eef1f7}
+.switch.on{background:var(--good);color:#fff}
+.conf{position:fixed;top:-40px;z-index:70;pointer-events:none;font-size:1.6rem;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.warn{background:#fff4d6;border:2px solid #ffd36b;border-radius:14px;padding:10px;font-size:.95rem;margin-top:12px}
+@media (max-width:420px){.subj .ic{font-size:2.6rem}.subj .nm{font-size:1.4rem}.eq{font-size:2.4rem}.col{font-size:2.3rem}.word{font-size:3.4rem}.word.long{font-size:2.2rem}.node{width:74px;height:74px}}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <button id="homeBtn" aria-label="בית">🏠</button>
+  <div id="topAvatar"></div>
+  <div id="topTitle">ההרפתקה של איתי</div>
+  <div class="points" id="points" title="נקודות"><span>💎</span><span id="pointsVal">0</span></div>
+</div>
+<main id="app"></main>
+<div id="modal"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   נתונים: רמות קושי, שלבים, חנות
+   ========================================================= */
+const KID = 'איתי';
+const Q_PER_LEVEL = 5;      // 5 שאלות בשלב = עד 5 כוכבים
+const STARS_TO_PASS = 3;    // צריך לפחות 3 כוכבים כדי לעבור שלב
+
+const TIERS = [
+  {name:'קל',     pts:10, color:'#2ecc71'},
+  {name:'בינוני', pts:20, color:'#f5a623'},
+  {name:'קשה',    pts:30, color:'#ff6b4a'},
+  {name:'אלוף',   pts:50, color:'#9b59ff'},
+];
+
+const r = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const add = (a,b) => ({a,b,op:'+',ans:a+b});
+const sub = (a,b) => ({a,b,op:'-',ans:a-b});
+const mix = (fa,fs) => () => Math.random()<.5 ? fa() : fs();
+
+// --- חשבון: חיבור וחיסור עד רבבה (10,000) ---
+const mAdd10   = () => { const a=r(1,9); return add(a, r(1,10-a)); };
+const mSub10   = () => { const a=r(2,10); return sub(a, r(1,a)); };
+const mAdd20   = () => { const a=r(3,17); return add(a, r(2,20-a)); };
+const mSub20   = () => { const a=r(8,20); return sub(a, r(2,a)); };
+const mAdd100e = () => { const t1=r(1,8),u1=r(0,8),t2=r(1,9-t1),u2=r(1,9-u1); return add(10*t1+u1, 10*t2+u2); };
+const mSub100e = () => { const t1=r(2,9),u1=r(1,9),t2=r(1,t1-1),u2=r(0,u1); return sub(10*t1+u1, 10*t2+u2); };
+const mAdd100  = () => { const a=r(15,85); return add(a, r(6,99-a)); };
+const mSub100  = () => { const a=r(30,99); return sub(a, r(6,a-5)); };
+const mAdd1000 = () => { const a=r(100,850); return add(a, r(50,999-a)); };
+const mSub1000 = () => { const a=r(200,999); return sub(a, r(50,a-20)); };
+const mAdd1e4  = () => { const a=r(1000,8500); return add(a, r(200,10000-a)); };
+const mSub1e4  = () => { const a=r(2000,10000); return sub(a, r(200,a-100)); };
+
+const MATH_LEVELS = [
+  {title:'חיבור עד 10',           tier:0, gen:mAdd10},
+  {title:'חיסור עד 10',           tier:0, gen:mSub10},
+  {title:'חיבור וחיסור עד 20',    tier:0, gen:mix(mAdd20,mSub20)},
+  {title:'חיבור עד 100',          tier:1, gen:mAdd100e},
+  {title:'חיסור עד 100',          tier:1, gen:mSub100e},
+  {title:'חיבור וחיסור עד 100',   tier:1, gen:mix(mAdd100,mSub100)},
+  {title:'חיבור עד 1,000',        tier:2, gen:mAdd1000},
+  {title:'חיסור עד 1,000',        tier:2, gen:mSub1000},
+  {title:'חיבור וחיסור עד 1,000', tier:2, gen:mix(mAdd1000,mSub1000)},
+  {title:'חיבור עד 10,000',       tier:3, gen:mAdd1e4},
+  {title:'חיסור עד 10,000',       tier:3, gen:mSub1e4},
+  {title:'אלוף הרבבה!',           tier:3, gen:mix(mAdd1e4,mSub1e4)},
+];
+
+// --- קריאה ---
+const READ_LEVELS = [
+  {title:'מילים קצרות עם ניקוד', tier:0, words:['גַּן','דָּג','יָד','חַם','קַר','עֵץ','פֶּה','אַף','דֹּב','גַּג','אָח','תֵּה','סַל','חָג','שָׁם']},
+  {title:'מילים של 3 אותיות', tier:0, words:['סֵפֶר','יֶלֶד','כֶּלֶב','בַּיִת','דֶּלֶת','שֶׁמֶשׁ','יָרֵחַ','לֶחֶם','מַיִם','גֶּשֶׁם','פֶּרַח','חָלָב','כּוֹס','סוּס','תּוּת']},
+  {title:'מילים של 4 אותיות', tier:0, words:['כַּדּוּר','חָתוּל','שֻׁלְחָן','תַּפּוּחַ','פַּרְפַּר','צִפּוֹר','אַרְנָב','שָׁעוֹן','עוּגָה','חַלּוֹן','סַבְתָּא','כּוֹכָב','אָרוֹן','מִטָּה','גְּזֶר']},
+  {title:'מילים ארוכות עם ניקוד', tier:1, words:['גְּלִידָה','מְכוֹנִית','עִפָּרוֹן','מַחְבֶּרֶת','בָּנָנָה','אוֹפַנַּיִם','מִטְרִיָּה','תַּרְנְגוֹל','שׁוֹקוֹלָד','עַגְבָנִיָּה','מִשְׁקָפַיִם','חֲתוּלִים','מַגְלֵשָׁה','דִּינוֹזָאוּר','הִיפּוֹפּוֹטָם']},
+  {title:'בלי ניקוד – קצרות', tier:1, words:['ילד','ספר','כלב','בית','שמש','ים','גן','עץ','דג','לחם','חלב','פרח','סוס','כוס','ירח']},
+  {title:'בלי ניקוד – בינוניות', tier:1, words:['כדור','חתול','שולחן','תפוח','ציפור','ארנב','שעון','עוגה','חלון','כוכב','פרפר','ממתק','גזר','ארון','מיטה']},
+  {title:'בלי ניקוד – ארוכות', tier:2, words:['גלידה','מכונית','מחברת','בננה','אופניים','מטרייה','תרנגול','שוקולד','עגבנייה','משקפיים','דינוזאור','היפופוטם','מגלשה','קרנף','תמנון']},
+  {title:'צמדי מילים עם ניקוד', tier:2, words:['יֶלֶד טוֹב','כֶּלֶב גָּדוֹל','בַּיִת יָפֶה','יָם כָּחֹל','חָתוּל קָטָן','פֶּרַח אָדֹם','עוּגָה טְעִימָה','סֵפֶר חָדָשׁ','יוֹם שָׂמֵחַ','שֶׁמֶשׁ חַמָּה','גַּן יָרֹק','תַּפּוּחַ מָתוֹק']},
+  {title:'צמדי מילים', tier:2, words:['ילד טוב','כלב גדול','בית יפה','ים כחול','חתול קטן','פרח אדום','עוגה טעימה','ספר חדש','יום שמח','שמש חמה','גן ירוק','תפוח מתוק','קשת בענן','יום הולדת']},
+  {title:'מילים מאתגרות', tier:3, words:['אסטרונאוט','חללית','הליקופטר','מקרר','אוטובוס','רכבת','מטוס','צוללת','כדורגל','כדורסל','ספרייה','מזרקה','אבטיח','ארמון','מכשפה']},
+  {title:'משפטים קצרים', tier:3, words:['הכלב רץ מהר','אני אוהב גלידה','החתול ישן במיטה','אמא קוראת ספר','הילד משחק כדור','הציפור שרה שיר','אבא בונה בית','הדג שוחה בים','אני שותה מים','היום יורד גשם','הפרח צומח בגן']},
+  {title:'משפטים של אלופים', tier:3, words:['הכלב הקטן רץ בגינה','אני אוהב לקרוא ספרים','בחורף יורד הרבה גשם','הארנב אוכל גזר כתום','סבתא אופה עוגה טעימה','בקיץ אנחנו הולכים לים','הפיל הוא חיה גדולה','הירח מאיר בלילה','השמש זורחת בבוקר','אחי ואני משחקים כדורגל']},
+];
+
+const SUBJECTS = {
+  math:{name:'חשבון', icon:'➕', levels:MATH_LEVELS, cls:'math'},
+  read:{name:'קריאה', icon:'📖', levels:READ_LEVELS, cls:'read'},
+};
+
+const AVATARS = [
+  {id:'cat',   em:'🐱', name:'חתול',     price:0},
+  {id:'dog',   em:'🐶', name:'כלב',      price:100},
+  {id:'bunny', em:'🐰', name:'ארנב',     price:150},
+  {id:'frog',  em:'🐸', name:'צפרדע',    price:200},
+  {id:'fox',   em:'🦊', name:'שועל',     price:300},
+  {id:'panda', em:'🐼', name:'פנדה',     price:400},
+  {id:'tiger', em:'🐯', name:'נמר',      price:550},
+  {id:'lion',  em:'🦁', name:'אריה',     price:700},
+  {id:'octo',  em:'🐙', name:'תמנון',    price:850},
+  {id:'uni',   em:'🦄', name:'חד־קרן',   price:1000},
+  {id:'drag',  em:'🐲', name:'דרקון',    price:1500},
+  {id:'dino',  em:'🦖', name:'דינוזאור', price:2000},
+  {id:'robot', em:'🤖', name:'רובוט',    price:2500},
+  {id:'alien', em:'👽', name:'חייזר',    price:3000},
+  {id:'ninja', em:'🥷', name:'נינג׳ה',   price:4000},
+  {id:'king',  em:'👑', name:'מלך',      price:5000},
+];
+const BGS = [
+  {id:'sky',    name:'שמיים',  price:0,    css:'linear-gradient(#8fd3ff,#e0f4ff)'},
+  {id:'ocean',  name:'ים',     price:200,  css:'linear-gradient(#1fa2ff,#12d8fa,#a6ffcb)'},
+  {id:'jungle', name:'ג׳ונגל', price:400,  css:'linear-gradient(#3f9b2d,#a8e063)'},
+  {id:'sunset', name:'שקיעה',  price:600,  css:'linear-gradient(#ff7e5f,#feb47b)'},
+  {id:'candy',  name:'ממתקים', price:900,  css:'linear-gradient(#ff9a9e,#fecfef,#fad0c4)'},
+  {id:'space',  name:'חלל',    price:1300, css:'linear-gradient(#0f0c29,#302b63,#24243e)'},
+  {id:'rainbow',name:'קשת',    price:2000, css:'linear-gradient(#ff5f6d,#ffc371,#fff36b,#7cf29a,#6bc5ff,#b98cff)'},
+  {id:'lava',   name:'הר געש', price:2500, css:'linear-gradient(#200122,#6f0000,#ff6a00)'},
+];
+
+/* =========================================================
+   שמירת מצב
+   ========================================================= */
+const KEY = 'itai-learn-v1';
+const DEFAULT = {points:0, avatar:'cat', bg:'sky', owned:['cat','sky'],
+  progress:{math:[], read:[]}, manualRead:false, sound:true};
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)) || {};
+       return {...DEFAULT, ...s, progress:{...DEFAULT.progress, ...(s.progress||{})}}; }
+  catch(e){ return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+const starsOf = (subj,i) => S.progress[subj][i] || 0;
+const unlocked = (subj,i) => i===0 || starsOf(subj,i-1) >= STARS_TO_PASS;
+const currentIdx = subj => { let c=0; SUBJECTS[subj].levels.forEach((_,i)=>{ if(unlocked(subj,i)) c=i; }); return c; };
+const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
+const avatarEm = () => (AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]).em;
+
+/* =========================================================
+   צלילים ואפקטים
+   ========================================================= */
+let AC=null;
+function tone(freq, dur, when=0, type='sine', vol=.18){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime+when, o=AC.createOscillator(), g=AC.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sfx = {
+  good(){ tone(660,.15); tone(880,.25,.12); },
+  bad(){ tone(220,.3,0,'square',.08); },
+  star(i){ tone(700+i*120,.2,0,'triangle'); },
+  buy(){ [523,659,784,1046].forEach((f,i)=>tone(f,.2,i*.09,'triangle')); },
+  tap(){ tone(500,.05,0,'sine',.08); },
+};
+function confetti(n=60){
+  const em=['🎉','⭐','✨','🎊','💎','🌟'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='conf';
+    d.textContent = Math.random()<.5 ? em[r(0,em.length-1)] : '';
+    if(!d.textContent){ d.style.cssText+=`width:10px;height:14px;background:hsl(${r(0,360)},90%,60%);border-radius:3px`; }
+    d.style.left = r(0,100)+'vw'; d.style.animationDuration=(1.8+Math.random()*1.6)+'s'; d.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(d); setTimeout(()=>d.remove(),4200);
+  }
+}
+function award(pts){
+  S.points += pts; save(); updateTop(true);
+  const p=document.getElementById('points').getBoundingClientRect();
+  const f=document.createElement('div'); f.className='floatPts'; f.textContent='+'+pts;
+  f.style.left=(p.left+10)+'px'; f.style.top=(p.bottom+4)+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),1200);
+}
+function updateTop(bump){
+  document.getElementById('pointsVal').textContent = S.points.toLocaleString('he-IL');
+  document.getElementById('topAvatar').textContent = avatarEm();
+  document.body.style.background = (BGS.find(b=>b.id===S.bg)||BGS[0]).css;
+  document.body.style.backgroundAttachment='fixed';
+  if(bump){ const el=document.getElementById('points'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+
+/* =========================================================
+   ניווט
+   ========================================================= */
+const app = document.getElementById('app');
+let screen = 'home', shopTab = 'av', run = null, rec = null;
+function setTitle(t){ document.getElementById('topTitle').textContent = t; }
+function stopRec(){ if(rec){ try{ rec.abort(); }catch(e){} rec=null; } }
+document.getElementById('homeBtn').onclick = () => { sfx.tap(); goHome(); };
+
+/* ---------- מסך פתיחה + חנות ---------- */
+function goHome(){
+  stopRec(); run=null; screen='home'; setTitle('ההרפתקה של '+KID); updateTop();
+  const sc = s => `${totalStars(s)} / ${SUBJECTS[s].levels.length*Q_PER_LEVEL} ⭐`;
+  app.innerHTML = `
+  <div class="card hello">
+    <div class="big">${avatarEm()}</div>
+    <div><h1>שלום ${KID}! 👋</h1><div class="muted">בחר נושא והתחל לצבור נקודות</div></div>
+  </div>
+  <div class="subjects">
+    <button class="subj read" data-s="read"><div class="ic">📖</div><div class="nm">קריאה</div><div class="pr">${sc('read')}</div></button>
+    <button class="subj math" data-s="math"><div class="ic">➕</div><div class="nm">חשבון</div><div class="pr">${sc('math')}</div></button>
+  </div>
+  <div class="card">
+    <div class="shopHead"><h2>🎁 חנות המתנות</h2><div class="muted">יש לך ${S.points.toLocaleString('he-IL')} 💎</div></div>
+    <div class="tabs">
+      <button class="tab ${shopTab==='av'?'on':''}" data-t="av">🐾 דמויות</button>
+      <button class="tab ${shopTab==='bg'?'on':''}" data-t="bg">🎨 רקעים</button>
+    </div>
+    <div class="grid">${(shopTab==='av'?AVATARS:BGS).map(shopItem).join('')}</div>
+  </div>
+  <button class="parentBtn" id="parent">⚙️ אזור הורים</button>`;
+  app.querySelectorAll('.subj').forEach(b=>b.onclick=()=>{ sfx.tap(); goMap(b.dataset.s); });
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ sfx.tap(); shopTab=b.dataset.t; goHome(); });
+  app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy, b));
+  app.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>equip(b.dataset.use));
+  document.getElementById('parent').onclick = parentGate;
+  window.scrollTo(0,0);
+}
+function shopItem(it){
+  const isAv = !!it.em, owned = S.owned.includes(it.id), sel = isAv ? S.avatar===it.id : S.bg===it.id;
+  const pic = isAv ? `<div class="em">${it.em}</div>` : `<div class="sw" style="background:${it.css}"></div>`;
+  let btn;
+  if(sel) btn = `<button class="usedBtn">✔ נבחר</button>`;
+  else if(owned) btn = `<button class="useBtn" data-use="${it.id}">בחר</button>`;
+  else btn = `<button class="price ${S.points<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
+  return `<div class="item ${sel?'sel':''}">${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
+}
+const findItem = id => AVATARS.find(a=>a.id===id) || BGS.find(b=>b.id===id);
+function buy(id, btn){
+  const it = findItem(id);
+  if(S.points < it.price){
+    sfx.bad(); btn.closest('.item').classList.add('shake');
+    setTimeout(()=>btn.closest('.item')?.classList.remove('shake'),400);
+    modal(`<div style="font-size:3rem">😅</div><h2>חסרות לך עוד ${(it.price-S.points).toLocaleString('he-IL')} 💎</h2>
+      <div class="muted">פתור עוד תרגילים וקרא עוד מילים כדי לצבור נקודות!</div>
+      <div class="row"><button class="btn" data-close>הבנתי</button></div>`);
+    return;
+  }
+  const pic = it.em ? `<div style="font-size:4rem">${it.em}</div>` : `<div class="sw" style="height:80px;border-radius:18px;background:${it.css}"></div>`;
+  modal(`${pic}<h2>לקנות את "${it.name}"?</h2><div class="muted">המחיר: ${it.price.toLocaleString('he-IL')} 💎</div>
+    <div class="row"><button class="btn green" id="yes">כן, קנה! 🛒</button><button class="btn ghost" data-close>לא עכשיו</button></div>`);
+  document.getElementById('yes').onclick = () => {
+    S.points -= it.price; S.owned.push(it.id);
+    if(it.em) S.avatar=it.id; else S.bg=it.id;
+    save(); closeModal(); sfx.buy(); confetti(50); goHome(); updateTop(true);
+  };
+}
+function equip(id){ const it=findItem(id); if(it.em) S.avatar=id; else S.bg=id; save(); sfx.tap(); goHome(); }
+
+/* ---------- מפה ---------- */
+function goMap(subj){
+  stopRec(); run=null; screen='map'; const SB=SUBJECTS[subj]; setTitle(SB.icon+' '+SB.name); updateTop();
+  const L = SB.levels, xs=[50,78,50,22], pts=[], parts=[];
+  let y=70, lastTier=-1;
+  L.forEach((lv,i)=>{
+    if(lv.tier!==lastTier){
+      const T=TIERS[lv.tier];
+      parts.push(`<div class="tierChip" style="top:${y}px;background:${T.color}">רמה: ${T.name} · ${T.pts} 💎 לתשובה</div>`);
+      y+=80; lastTier=lv.tier;
+    }
+    pts.push({x:xs[i%4], y, i, lv}); y+=135;
+  });
+  const H = y - 40, cur = currentIdx(subj);
+  const path = pts.map((p,k)=>(k?'L':'M')+p.x+' '+p.y).join(' ');
+  pts.forEach(p=>{
+    const st=starsOf(subj,p.i), open=unlocked(subj,p.i), T=TIERS[p.lv.tier];
+    const starsHtml = '★★★★★'.split('').map((c,k)=>`<span class="${k<st?'on':'off'}">★</span>`).join('');
+    parts.push(`<button class="node ${open?'':'locked'} ${p.i===cur?'cur':''}" data-i="${p.i}" style="left:${p.x}%;top:${p.y}px;background:${T.color}">${open?p.i+1:'🔒'}</button>`);
+    parts.push(`<div class="nstars" style="left:${p.x}%;top:${p.y+46}px">${starsHtml}</div>`);
+    parts.push(`<div class="ntitle" style="left:${p.x}%;top:${p.y+72}px">${p.lv.title}</div>`);
+    if(p.i===cur) parts.push(`<div class="pawn" style="left:${p.x}%;top:${p.y-40}px;margin-left:44px">${avatarEm()}</div>`);
+  });
+  app.innerHTML = `
+    <div class="mapHead"><h2 style="margin:0;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.35)">${SB.icon} המפה של ${SB.name}</h2>
+      <button class="btn ghost" id="back" style="padding:8px 14px;font-size:1rem">⬅ חזרה</button></div>
+    <div class="rule">⭐ כל תשובה נכונה = כוכב · צריך לפחות ${STARS_TO_PASS} כוכבים כדי לפתוח את השלב הבא</div>
+    <div class="mapWrap" style="height:${H}px">
+      <svg viewBox="0 0 100 ${H}" preserveAspectRatio="none">
+        <path d="${path}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <path d="${path}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${parts.join('')}
+    </div>`;
+  document.getElementById('back').onclick=()=>{ sfx.tap(); goHome(); };
+  app.querySelectorAll('.node').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;
+    if(!unlocked(subj,i)){ sfx.bad(); b.classList.add('shake'); setTimeout(()=>b.classList.remove('shake'),400);
+      toast(`🔒 צריך לפחות ${STARS_TO_PASS} כוכבים בשלב ${i} כדי לפתוח`); return; }
+    sfx.tap(); startLevel(subj,i);
+  });
+  const curEl = app.querySelector('.node.cur');
+  if(curEl) setTimeout(()=>curEl.scrollIntoView({block:'center',behavior:'smooth'}),80);
+}
+function toast(msg){
+  const d=document.createElement('div'); d.className='rule';
+  d.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:60;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw';
+  d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),2200);
+}
+
+/* ---------- שלב ---------- */
+function startLevel(subj, idx){
+  const lv = SUBJECTS[subj].levels[idx];
+  let qs;
+  if(subj==='math'){
+    const seen=new Set(); qs=[];
+    for(let g=0; qs.length<Q_PER_LEVEL && g<500; g++){ const q=lv.gen(); const k=q.a+q.op+q.b; if(!seen.has(k)){ seen.add(k); qs.push(q);} }
+  } else {
+    qs = [...lv.words].sort(()=>Math.random()-.5).slice(0,Q_PER_LEVEL);
+  }
+  run = {subj, idx, lv, qs, i:0, results:[], earned:0};
+  screen='level'; setTitle(SUBJECTS[subj].icon+' שלב '+(idx+1)); renderQ();
+}
+function levelHead(){
+  const dots = run.qs.map((_,k)=>`<div class="dot ${k<run.results.length?(run.results[k]?'ok':'no'):(k===run.i?'cur':'')}"></div>`).join('');
+  return `<div class="lvlHead"><button class="x" id="quit">✕</button><div class="t" style="color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.35)">${run.lv.title}</div><div class="dots">${dots}</div></div>`;
+}
+function bindQuit(){ document.getElementById('quit').onclick=()=>{ sfx.tap(); goMap(run.subj); }; }
+function renderQ(){ window.scrollTo(0,0); (run.subj==='math'?renderMath:renderRead)(); }
+function answered(ok){
+  run.results.push(ok);
+  if(ok){ const pts=TIERS[run.lv.tier].pts; run.earned+=pts; award(pts); sfx.good(); } else sfx.bad();
+}
+function nextQ(){ run.i++; if(run.i>=run.qs.length) finish(); else renderQ(); }
+const PRAISE=['כל הכבוד!','מעולה!','אלוף!','יופי!','וואו!','מדהים!','צדקת!','איזה תותח!'];
+const praise = () => PRAISE[r(0,PRAISE.length-1)]+' 🎉';
+
+/* ---------- חשבון ---------- */
+function renderMath(){
+  const q = run.qs[run.i], big = Math.max(q.a,q.b) >= 100;
+  const opSym = q.op==='+' ? '+' : '−';
+  const qHtml = big
+    ? `<div class="col"><div></div><div class="n">${q.a}</div><div class="op">${opSym}</div><div class="n">${q.b}</div><div class="ln"></div></div>
+       <div style="margin-top:6px"><span class="ansBox" id="ans"></span></div>`
+    : `<div class="eq"><span>${q.a}</span><span style="color:var(--accent)">${opSym}</span><span>${q.b}</span><span>=</span><span class="ansBox" id="ans"></span></div>`;
+  app.innerHTML = levelHead() + `
+    <div class="card qcard" id="qc">${qHtml}<div class="fb" id="fb"></div></div>
+    <div class="pad" id="pad">
+      ${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}
+      <button class="del" data-k="del">⌫</button><button data-k="0">0</button><button class="ok" data-k="ok">✔</button>
+    </div>
+    <div class="row" id="nextRow"></div>`;
+  bindQuit();
+  run.input=''; run.locked=false;
+  document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>mathKey(b.dataset.k));
+}
+function mathKey(k){
+  if(!run || screen!=='level' || run.subj!=='math' || run.locked) return;
+  if(k==='del') run.input = run.input.slice(0,-1);
+  else if(k==='ok'){ if(run.input!=='') checkMath(); return; }
+  else if(run.input.length<5) run.input += k;
+  sfx.tap();
+  const a=document.getElementById('ans'); a.textContent=run.input; a.classList.toggle('filled', run.input!=='');
+}
+function checkMath(){
+  const q=run.qs[run.i], ok = parseInt(run.input,10)===q.ans, fb=document.getElementById('fb'), qc=document.getElementById('qc');
+  run.locked=true; answered(ok);
+  qc.classList.add(ok?'ok':'no'); fb.className='fb '+(ok?'ok':'no');
+  document.getElementById('pad').style.opacity=.4;
+  if(ok){ fb.textContent=praise(); setTimeout(nextQ, 1100); }
+  else{
+    fb.innerHTML = `לא נורא! התשובה הנכונה: <span dir="ltr">${q.ans}</span>`;
+    qc.classList.add('shake');
+    document.getElementById('nextRow').innerHTML=`<button class="btn" id="nx">הבא ⬅</button>`;
+    document.getElementById('nx').onclick=nextQ;
+  }
+}
+document.addEventListener('keydown', e=>{
+  if(screen!=='level' || !run) return;
+  if(run.subj==='math'){
+    if(/^[0-9]$/.test(e.key)) mathKey(e.key);
+    else if(e.key==='Backspace') mathKey('del');
+    else if(e.key==='Enter'){ if(run.locked){ document.getElementById('nx')?.click(); } else mathKey('ok'); }
+  }
+});
+
+/* ---------- קריאה + זיהוי דיבור ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const NIQ = /[֑-ׇ]/g, FIN = {'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+function norm(s){ return s.replace(NIQ,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^א-ת0-9\s]/g,' ').replace(/\s+/g,' ').trim(); }
+const loose = w => w.replace(/[וי]/g,'');   // מתעלם מכתיב מלא/חסר
+function lev(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function wordEq(e,g){
+  if(!e||!g) return false;
+  if(e===g) return true;
+  const le=loose(e), lg=loose(g);
+  if(le && le===lg) return true;
+  return e.length>=4 && lev(le,lg)<=1;
+}
+function isMatch(target, alts){
+  const tw = norm(target).split(' ');
+  for(const a of alts){
+    const gw = norm(a).split(' ').filter(Boolean);
+    if(!gw.length) continue;
+    if(tw.length===1){ if(gw.some(g=>wordEq(tw[0],g)) || wordEq(tw[0],gw.join(''))) return true; continue; }
+    const used=new Set(); let hit=0;
+    for(const t of tw){ const j=gw.findIndex((g,k)=>!used.has(k)&&wordEq(t,g)); if(j>=0){ hit++; used.add(j); } }
+    const need = tw.length<=3 ? tw.length : Math.ceil(tw.length*.75);
+    if(hit>=need) return true;
+  }
+  return false;
+}
+function speak(text){
+  try{
+    const u=new SpeechSynthesisUtterance(norm(text)); u.lang='he-IL'; u.rate=.8;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('he')); if(v) u.voice=v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function renderRead(){
+  const w = run.qs[run.i], manual = S.manualRead || !SR;
+  run.tries=0; run.locked=false;
+  app.innerHTML = levelHead() + `
+    <div class="card qcard" id="qc"><div class="muted">קרא בקול:</div><div class="word ${w.length>9?'long':''}">${w}</div><div class="fb" id="fb"></div></div>
+    ${manual ? `
+      <div class="status">📢 קרא את ${w.includes(' ')?'המשפט':'המילה'} בקול – ההורה יאשר</div>
+      <div class="row"><button class="btn green" id="yes">✔ קרא נכון</button><button class="btn red" id="no">✘ עוד לא</button></div>
+      ${!SR?'<div class="warn">הדפדפן הזה לא תומך בזיהוי קולי, לכן הורה מאשר את הקריאה. בכרום (אנדרואיד/מחשב) או בספארי (אייפד/אייפון) הזיהוי עובד אוטומטית.</div>':''}`
+    : `
+      <button class="mic" id="mic">🎤</button>
+      <div class="status" id="st">לחץ על המיקרופון וקרא בקול</div>
+      <div class="heard" id="heard"></div>
+      <div class="row" id="nextRow"><button class="btn ghost" id="skip">לא מצליח 🙈</button></div>`}`;
+  bindQuit();
+  if(manual){
+    document.getElementById('yes').onclick=()=>readDone(true);
+    document.getElementById('no').onclick=()=>readDone(false);
+  } else {
+    document.getElementById('mic').onclick=startListen;
+    document.getElementById('skip').onclick=()=>readDone(false);
+  }
+}
+function startListen(){
+  if(run.locked) return;
+  const mic=document.getElementById('mic'), st=document.getElementById('st'), heard=document.getElementById('heard');
+  if(rec){ stopRec(); mic.classList.remove('on'); st.textContent='לחץ על המיקרופון וקרא בקול'; return; }
+  const myRun = run, myI = run.i;
+  let done=false;
+  try{
+    rec = new SR(); rec.lang='he-IL'; rec.interimResults=false; rec.maxAlternatives=5; rec.continuous=false;
+  }catch(e){ st.textContent='לא הצלחתי להפעיל את המיקרופון'; return; }
+  const finish = res => {
+    if(done) return; done=true; rec=null; mic.classList.remove('on');
+    if(run!==myRun || run.i!==myI || screen!=='level') return;
+    if(!res.ok){
+      if(res.error==='not-allowed'||res.error==='service-not-allowed'){
+        st.textContent='🎤 צריך לאשר גישה למיקרופון'; heard.textContent='אפשר גם להפעיל "אישור הורה" באזור ההורים';
+      } else if(res.error==='aborted'){ st.textContent='לחץ על המיקרופון וקרא בקול'; }
+      else if(res.error==='network'){ st.textContent='אין חיבור לאינטרנט – נסה שוב'; }
+      else { st.textContent='🤔 לא שמעתי, לחץ ונסה שוב'; }
+      return;
+    }
+    heard.textContent = 'שמעתי: "' + res.alts[0] + '"';
+    if(isMatch(run.qs[run.i], res.alts)) readDone(true);
+    else {
+      run.tries++;
+      if(run.tries<2){ st.textContent='כמעט! נסה שוב 💪'; sfx.bad(); }
+      else readDone(false);
+    }
+  };
+  rec.onresult = e => { const alts=[]; for(const res of e.results) for(let k=0;k<res.length;k++) alts.push(res[k].transcript); finish({ok:true,alts}); };
+  rec.onerror  = e => finish({ok:false,error:e.error});
+  rec.onend    = () => finish({ok:false,error:'no-speech'});
+  try{ rec.start(); mic.classList.add('on'); st.textContent='🔴 מקשיב... קרא עכשיו'; heard.textContent=''; }
+  catch(e){ rec=null; st.textContent='לא הצלחתי להפעיל את המיקרופון'; }
+}
+function readDone(ok){
+  if(run.locked) return; run.locked=true; stopRec();
+  answered(ok);
+  const qc=document.getElementById('qc'), fb=document.getElementById('fb'), w=run.qs[run.i];
+  qc.classList.add(ok?'ok':'no'); fb.className='fb '+(ok?'ok':'no');
+  const st=document.getElementById('st'); if(st) st.textContent='';
+  if(ok){ fb.textContent=praise(); setTimeout(nextQ,1300); return; }
+  fb.textContent='לא נורא! נקשיב יחד 👂'; qc.classList.add('shake');
+  let row=document.getElementById('nextRow');
+  if(!row){ row=document.createElement('div'); row.className='row'; row.id='nextRow'; app.appendChild(row); }
+  else document.querySelectorAll('#yes,#no').forEach(b=>b.parentElement.style.display='none');
+  row.innerHTML = `${'speechSynthesis' in window?'<button class="btn gold" id="hear">🔊 שמע</button>':''}<button class="btn" id="nx">הבא ⬅</button>`;
+  document.getElementById('hear')?.addEventListener('click',()=>speak(w));
+  document.getElementById('nx').onclick=nextQ;
+  const mic=document.getElementById('mic'); if(mic) mic.style.opacity=.4;
+}
+
+/* ---------- סיום שלב ---------- */
+function finish(){
+  const stars = run.results.filter(Boolean).length, {subj,idx} = run;
+  const prev = starsOf(subj,idx), wasOpen = unlocked(subj,idx+1);
+  S.progress[subj][idx] = Math.max(prev, stars);
+  let bonus = 0;
+  if(stars===Q_PER_LEVEL){ bonus = TIERS[run.lv.tier].pts*2; }
+  save();
+  const hasNext = idx+1 < SUBJECTS[subj].levels.length, nowOpen = hasNext && unlocked(subj,idx+1);
+  const passed = stars >= STARS_TO_PASS;
+  const title = stars===5?'מושלם!!! 🏆':stars===4?'מעולה! 🌟':passed?'עברת את השלב! 👏':'כמעט! 💪';
+  let msg = '';
+  if(!passed) msg = `צריך לפחות ${STARS_TO_PASS} כוכבים כדי לעבור. בוא ננסה שוב!`;
+  else if(nowOpen && !wasOpen) msg = '🔓 השלב הבא נפתח!';
+  else if(!hasNext) msg = `סיימת את כל השלבים ב${SUBJECTS[subj].name}! אתה אלוף!`;
+  screen='result';
+  app.innerHTML = `<div class="card result">
+    <div style="font-size:4rem">${avatarEm()}</div>
+    <h2 style="font-size:2rem">${title}</h2>
+    <div class="bigStars">${[0,1,2,3,4].map(k=>`<span class="${k<stars?'':'off'}">⭐</span>`).join('')}</div>
+    <div>${stars} תשובות נכונות מתוך ${Q_PER_LEVEL}</div>
+    <div class="earn" style="margin-top:10px">+${run.earned} 💎</div>
+    ${bonus?`<div class="earn" id="bonus" style="color:#9b59ff">בונוס שלב מושלם: +${bonus} 💎</div>`:''}
+    ${msg?`<div class="rule" style="font-weight:700;font-size:1.1rem">${msg}</div>`:''}
+    <div class="row">
+      ${passed&&hasNext?`<button class="btn green" id="next">לשלב הבא ⬅</button>`:''}
+      <button class="btn ${passed?'ghost':'gold'}" id="again">🔁 שוב</button>
+      <button class="btn ghost" id="map">🗺️ למפה</button>
+    </div></div>`;
+  app.querySelectorAll('.bigStars span').forEach((s,k)=>setTimeout(()=>{ s.classList.add('show'); if(k<stars) sfx.star(k); },300+k*280));
+  if(bonus) setTimeout(()=>award(bonus), 1900);
+  if(passed) setTimeout(()=>confetti(stars===5?90:50), 1700);
+  document.getElementById('again').onclick=()=>startLevel(subj,idx);
+  document.getElementById('map').onclick=()=>goMap(subj);
+  document.getElementById('next')?.addEventListener('click',()=>startLevel(subj,idx+1));
+  run=null;
+}
+
+/* ---------- חלונות ואזור הורים ---------- */
+const M = document.getElementById('modal');
+function modal(html){ M.innerHTML=`<div class="card">${html}</div>`; M.classList.add('show');
+  M.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal); }
+function closeModal(){ M.classList.remove('show'); M.innerHTML=''; }
+M.addEventListener('click', e=>{ if(e.target===M) closeModal(); });
+function parentGate(){
+  const a=r(12,19), b=r(6,9);
+  modal(`<h2>⚙️ אזור הורים</h2><div class="muted">כדי להיכנס, פתרו: </div>
+    <div style="font-size:2rem;font-weight:800;margin:10px 0" dir="ltr">${a} × ${b} = ?</div>
+    <input id="pg" type="tel" inputmode="numeric" autocomplete="off">
+    <div class="row"><button class="btn" id="go">כניסה</button><button class="btn ghost" data-close>ביטול</button></div>`);
+  const inp=document.getElementById('pg'); setTimeout(()=>inp.focus(),50);
+  const go=()=>{ if(+inp.value===a*b) settings(); else { inp.value=''; M.querySelector('.card').classList.add('shake'); setTimeout(()=>M.querySelector('.card')?.classList.remove('shake'),400);} };
+  document.getElementById('go').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); };
+}
+function settings(){
+  const sw=(id,on,a,b)=>`<button class="switch ${on?'on':''}" id="${id}">${on?a:b}</button>`;
+  modal(`<h2>⚙️ הגדרות הורים</h2>
+    <div class="opt"><div><b>בדיקת קריאה</b><div class="muted" style="font-size:.9rem">זיהוי קולי אוטומטי, או שהורה מאשר ידנית</div></div>
+      ${sw('mr',!S.manualRead,'🎤 אוטומטי','👨‍👩‍👦 הורה')}</div>
+    <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
+    <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><button class="switch" id="gift">🎁 +100</button></div>
+    <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
+    ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
+    <div class="row"><button class="btn" data-close>סגירה</button></div>`);
+  document.getElementById('mr').onclick=()=>{ S.manualRead=!S.manualRead; save(); settings(); };
+  document.getElementById('snd').onclick=()=>{ S.sound=!S.sound; save(); settings(); };
+  document.getElementById('gift').onclick=()=>{ award(100); sfx.buy(); if(screen==='home') goHome(); };
+  document.getElementById('reset').onclick=()=>{
+    if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); closeModal(); goHome(); }
+  };
+}
+
+goHome();
+</script>
+</body>
+</html>
