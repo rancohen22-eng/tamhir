@@ -303,7 +303,8 @@ const unlocked = (subj,i) => i===0 || starsOf(subj,i-1) >= STARS_TO_PASS;
 const currentIdx = subj => { let c=0; SUBJECTS[subj].levels.forEach((_,i)=>{ if(unlocked(subj,i)) c=i; }); return c; };
 const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
 const PHOTO_KEY='itai-photo';
-const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY); }catch(e){ return null; } };
+const DEFAULT_PHOTO='itai.jpg';   // התמונה של איתי (אפשר להחליף באזור ההורים)
+const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY) || DEFAULT_PHOTO; }catch(e){ return DEFAULT_PHOTO; } };
 const avHtml = a => { if(a.photo){ const ph=getPhoto(); if(ph) return `<img class="avimg" src="${ph}" alt="${KID}">`; } return a.em; };
 const avatarEm = () => avHtml(AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]);
 
@@ -890,7 +891,7 @@ function settings(){
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
     <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><div style="display:flex;gap:6px"><button class="switch" id="giftR">📖 +100</button><button class="switch" id="giftM">➕ +100</button></div></div>
     <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
-    <div class="opt"><div><b>התמונה של ${KID}</b><div class="muted" style="font-size:.9rem">לדמות "${KID}!" בחנות · נשמרת רק במכשיר הזה</div></div>
+    <div class="opt"><div><b>התמונה של ${KID}</b><div class="muted" style="font-size:.9rem">במסך הפתיחה ובדמות "${KID}!" בחנות</div></div>
       <div style="display:flex;gap:6px;align-items:center">${getPhoto()?`<img class="avimg" style="font-size:2.2rem" src="${getPhoto()}">`:''}<button class="switch" id="photoBtn">📷 ${getPhoto()?'החלפה':'בחירה'}</button></div></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
@@ -918,7 +919,7 @@ function cropPhoto(img){
   modal(`<h2>📷 מסדרים את הפנים</h2><div class="muted">גוררים את התמונה · מגדילים עם הפס</div>
     <canvas id="cv" width="${V}" height="${V}" style="width:${V}px;height:${V}px;border-radius:50%;touch-action:none;margin:12px auto;display:block;box-shadow:0 0 0 6px #ffd86b;cursor:grab;background:#eee"></canvas>
     <input id="zm" type="range" min="1" max="4" step="0.01" value="1" style="width:80%">
-    <div class="row"><button class="btn green" id="ok">שמירה ✔</button>${getPhoto()?'<button class="btn red" id="del">מחיקה</button>':''}<button class="btn ghost" data-close>ביטול</button></div>`);
+    <div class="row"><button class="btn green" id="ok">שמירה ✔</button>${localStorage.getItem(PHOTO_KEY)?'<button class="btn red" id="del">חזרה לתמונה המקורית</button>':''}<button class="btn ghost" data-close>ביטול</button></div>`);
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
   const draw=()=>{ const sc=scale*zoom, w=img.width*sc, h=img.height*sc;
     ox=Math.min(0,Math.max(V-w,ox)); oy=Math.min(0,Math.max(V-h,oy));
