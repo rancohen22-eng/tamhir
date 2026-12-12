@@ -277,6 +277,7 @@ const BGS = [
   {id:'space',  name:'חלל',    price:1300, css:'linear-gradient(#0f0c29,#302b63,#24243e)'},
   {id:'rainbow',name:'קשת',    price:2000, css:'linear-gradient(#ff5f6d,#ffc371,#fff36b,#7cf29a,#6bc5ff,#b98cff)'},
   {id:'lava',   name:'הר געש', price:2500, css:'linear-gradient(#200122,#6f0000,#ff6a00)'},
+  {id:'itaispace', name:'החלל של איתי', price:3000, css:'#150c35 url(itai-space.jpg) center/cover no-repeat'},
 ];
 
 /* =========================================================
@@ -303,7 +304,7 @@ const unlocked = (subj,i) => i===0 || starsOf(subj,i-1) >= STARS_TO_PASS;
 const currentIdx = subj => { let c=0; SUBJECTS[subj].levels.forEach((_,i)=>{ if(unlocked(subj,i)) c=i; }); return c; };
 const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
 const PHOTO_KEY='itai-photo';
-const DEFAULT_PHOTO='itai.jpg';   // התמונה של איתי (אפשר להחליף באזור ההורים)
+const DEFAULT_PHOTO='itai-avatar.jpg';   // האווטאר של איתי במסך הפתיחה (אפשר להחליף באזור ההורים)
 const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY) || DEFAULT_PHOTO; }catch(e){ return DEFAULT_PHOTO; } };
 const avHtml = a => a.img ? `<img class="avimg" src="${a.img}" alt="${a.name}">` : a.em;
 const avatarEm = () => avHtml(AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]);
