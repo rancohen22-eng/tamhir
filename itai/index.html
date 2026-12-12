@@ -74,6 +74,10 @@ h2{margin:6px 0 12px;font-size:1.5rem}
 .price.cant{background:#e9ecf2;color:#9aa1b2}
 .useBtn{background:var(--accent);color:#fff}
 .usedBtn{background:var(--good);color:#fff}
+.avimg{width:1.15em;height:1.15em;border-radius:50%;object-fit:cover;vertical-align:middle;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.item.legend{grid-column:1/-1;background:linear-gradient(135deg,#fff6cf,#ffd86b);border-color:#f5b800}
+.item.legend .em{font-size:4.2rem;height:90px}
+.legTag{position:absolute;top:6px;inset-inline-end:10px;font-weight:800;font-size:.9rem;color:#8a5a00}
 .lockTag{position:absolute;top:6px;inset-inline-start:8px;font-size:1rem}
 .parentBtn{display:block;margin:22px auto 0;background:transparent;color:#5d6580;font-size:1rem;text-decoration:underline}
 /* ---------- map ---------- */
@@ -260,6 +264,7 @@ const AVATARS = [
   {id:'alien', em:'👽', name:'חייזר',    price:3000},
   {id:'ninja', em:'🥷', name:'נינג׳ה',   price:4000},
   {id:'king',  em:'👑', name:'מלך',      price:5000},
+  {id:'itai',  em:'🧒', name:'איתי!',    price:6000, photo:true},   // הדמות הכי יקרה – עם התמונה של איתי
 ];
 const BGS = [
   {id:'sky',    name:'שמיים',  price:0,    css:'linear-gradient(#8fd3ff,#e0f4ff)'},
@@ -295,7 +300,10 @@ const starsOf = (subj,i) => S.progress[subj][i] || 0;
 const unlocked = (subj,i) => i===0 || starsOf(subj,i-1) >= STARS_TO_PASS;
 const currentIdx = subj => { let c=0; SUBJECTS[subj].levels.forEach((_,i)=>{ if(unlocked(subj,i)) c=i; }); return c; };
 const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
-const avatarEm = () => (AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]).em;
+const PHOTO_KEY='itai-photo';
+const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY); }catch(e){ return null; } };
+const avHtml = a => { if(a.photo){ const ph=getPhoto(); if(ph) return `<img class="avimg" src="${ph}" alt="${KID}">`; } return a.em; };
+const avatarEm = () => avHtml(AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]);
 
 /* =========================================================
    צלילים ואפקטים
@@ -349,7 +357,7 @@ function updateTop(bump){
   ['read','math'].forEach(k=>{ const el=document.getElementById('pts-'+k);
     el.querySelector('.v').textContent = S.pts[k].toLocaleString('he-IL');
     el.classList.toggle('dim', !!(run && run.subj!==k) || (screen==='map' && mapSubj!==k)); });
-  document.getElementById('topAvatar').textContent = avatarEm();
+  document.getElementById('topAvatar').innerHTML = avatarEm();
   document.body.style.background = (BGS.find(b=>b.id===S.bg)||BGS[0]).css;
   document.body.style.backgroundAttachment='fixed';
   if(bump===true) bump=['read','math'];
@@ -396,12 +404,12 @@ function goHome(){
 }
 function shopItem(it){
   const isAv = !!it.em, owned = S.owned.includes(it.id), sel = isAv ? S.avatar===it.id : S.bg===it.id;
-  const pic = isAv ? `<div class="em">${it.em}</div>` : `<div class="sw" style="background:${it.css}"></div>`;
+  const pic = isAv ? `<div class="em">${avHtml(it)}</div>` : `<div class="sw" style="background:${it.css}"></div>`;
   let btn;
   if(sel) btn = `<button class="usedBtn">✔ נבחר</button>`;
   else if(owned) btn = `<button class="useBtn" data-use="${it.id}">בחר</button>`;
   else btn = `<button class="price ${maxPts()<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
-  return `<div class="item ${sel?'sel':''}">${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
+  return `<div class="item ${sel?'sel':''} ${it.photo?'legend':''}">${it.photo?'<div class="legTag">👑 הכי יקרה</div>':''}${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
 }
 const maxPts = () => Math.max(S.pts.read, S.pts.math);
 const findItem = id => AVATARS.find(a=>a.id===id) || BGS.find(b=>b.id===id);
@@ -415,7 +423,7 @@ function buy(id, btn){
       <div class="row"><button class="btn" data-close>הבנתי</button></div>`);
     return;
   }
-  const pic = it.em ? `<div style="font-size:4rem">${it.em}</div>` : `<div class="sw" style="height:80px;border-radius:18px;background:${it.css}"></div>`;
+  const pic = it.em ? `<div style="font-size:4rem">${avHtml(it)}</div>` : `<div class="sw" style="height:80px;border-radius:18px;background:${it.css}"></div>`;
   modal(`${pic}<h2>לקנות את "${it.name}"?</h2><div class="muted">המחיר: ${it.price.toLocaleString('he-IL')} נקודות · במה משלמים?</div>
     <div class="row">${['read','math'].filter(k=>S.pts[k]>=it.price).map(k=>`<button class="btn ${k==='read'?'red':''}" data-pay="${k}">${k==='read'?'📖 נקודות קריאה':'➕ נקודות חשבון'} (${S.pts[k].toLocaleString('he-IL')})</button>`).join('')}</div>
     <div class="row"><button class="btn ghost" data-close>לא עכשיו</button></div>`);
@@ -875,17 +883,53 @@ function settings(){
     <div class="opt"><div><b>צלילים</b></div>${sw('snd',S.sound,'🔊 פועל','🔇 כבוי')}</div>
     <div class="opt"><div><b>מתנה מההורים</b><div class="muted" style="font-size:.9rem">להוסיף 100 נקודות</div></div><div style="display:flex;gap:6px"><button class="switch" id="giftR">📖 +100</button><button class="switch" id="giftM">➕ +100</button></div></div>
     <div class="opt"><div><b>בדיקת קול</b><div class="muted" style="font-size:.9rem">צליל + הקראת מילה</div></div><button class="switch" id="sndTest">🔊 בדיקה</button></div>
+    <div class="opt"><div><b>התמונה של ${KID}</b><div class="muted" style="font-size:.9rem">לדמות "${KID}!" בחנות · נשמרת רק במכשיר הזה</div></div>
+      <div style="display:flex;gap:6px;align-items:center">${getPhoto()?`<img class="avimg" style="font-size:2.2rem" src="${getPhoto()}">`:''}<button class="switch" id="photoBtn">📷 ${getPhoto()?'החלפה':'בחירה'}</button></div></div>
     <div class="opt"><div><b>איפוס</b><div class="muted" style="font-size:.9rem">מוחק נקודות, כוכבים ורכישות</div></div><button class="switch" id="reset" style="background:#ffe1e1">🗑️ איפוס</button></div>
     ${!SR?'<div class="warn">בדפדפן הזה אין זיהוי קולי – הקריאה תאושר ע״י הורה.</div>':''}
     <div class="row"><button class="btn" data-close>סגירה</button></div>`);
   document.getElementById('mr').onclick=()=>{ if(S.manualRead){ S.manualRead=false; S.readInput='mic'; S.micOk=false; } else if(S.readInput==='kbd'){ S.manualRead=true; } else { S.readInput='kbd'; } save(); settings(); };
   document.getElementById('snd').onclick=()=>{ S.sound=!S.sound; save(); settings(); };
+  document.getElementById('photoBtn').onclick=pickPhoto;
   document.getElementById('sndTest').onclick=()=>{ const o=S.sound; S.sound=true; sfx.good(); S.sound=o; speak('שָׁלוֹם אִיתַי', ()=>toast('🔇 ההקראה לא עבדה – בדקו עוצמת קול / חיבור לאינטרנט')); };
   document.getElementById('giftR').onclick=()=>{ award(100,'read'); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('giftM').onclick=()=>{ award(100,'math'); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('reset').onclick=()=>{
     if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); closeModal(); goHome(); }
   };
+}
+
+/* ---------- תמונה לדמות של איתי (נשמרת רק במכשיר) ---------- */
+function pickPhoto(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+    const url=URL.createObjectURL(f), img=new Image(); img.onload=()=>cropPhoto(img); img.onerror=()=>toast('לא הצלחתי לפתוח את התמונה'); img.src=url; };
+  inp.click();
+}
+function cropPhoto(img){
+  const V=260; let scale=V/Math.min(img.width,img.height), zoom=1, ox=0, oy=0;
+  modal(`<h2>📷 מסדרים את הפנים</h2><div class="muted">גוררים את התמונה · מגדילים עם הפס</div>
+    <canvas id="cv" width="${V}" height="${V}" style="width:${V}px;height:${V}px;border-radius:50%;touch-action:none;margin:12px auto;display:block;box-shadow:0 0 0 6px #ffd86b;cursor:grab;background:#eee"></canvas>
+    <input id="zm" type="range" min="1" max="4" step="0.01" value="1" style="width:80%">
+    <div class="row"><button class="btn green" id="ok">שמירה ✔</button>${getPhoto()?'<button class="btn red" id="del">מחיקה</button>':''}<button class="btn ghost" data-close>ביטול</button></div>`);
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const draw=()=>{ const sc=scale*zoom, w=img.width*sc, h=img.height*sc;
+    ox=Math.min(0,Math.max(V-w,ox)); oy=Math.min(0,Math.max(V-h,oy));
+    ctx.clearRect(0,0,V,V); ctx.drawImage(img,ox,oy,w,h); };
+  ox=(V-img.width*scale)/2; oy=(V-img.height*scale)/2; draw();
+  let drag=null;
+  cv.onpointerdown=e=>{ drag={x:e.clientX,y:e.clientY,ox,oy}; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove=e=>{ if(!drag) return; ox=drag.ox+(e.clientX-drag.x); oy=drag.oy+(e.clientY-drag.y); draw(); };
+  cv.onpointerup=cv.onpointercancel=()=>{ drag=null; };
+  document.getElementById('zm').oninput=e=>{ const nz=+e.target.value, c=V/2;
+    ox=c-(c-ox)*nz/zoom; oy=c-(c-oy)*nz/zoom; zoom=nz; draw(); };
+  document.getElementById('ok').onclick=()=>{
+    const out=document.createElement('canvas'); out.width=out.height=256;
+    const sc=scale*zoom*256/V; out.getContext('2d').drawImage(img,ox*256/V,oy*256/V,img.width*sc,img.height*sc);
+    try{ localStorage.setItem(PHOTO_KEY,out.toDataURL('image/jpeg',.85)); }catch(e){ toast('לא הצלחתי לשמור את התמונה'); return; }
+    closeModal(); updateTop(); if(screen==='home') goHome(); toast('📷 התמונה נשמרה! הדמות "'+KID+'!" מחכה בחנות');
+  };
+  const del=document.getElementById('del'); if(del) del.onclick=()=>{ localStorage.removeItem(PHOTO_KEY); closeModal(); updateTop(); if(screen==='home') goHome(); };
 }
 
 goHome();
