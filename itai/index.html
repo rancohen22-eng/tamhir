@@ -625,7 +625,7 @@ function startListen(){
     if(run!==myRun || run.i!==myI || screen!=='level') return;
     if(!res.ok){
       if(res.error==='not-allowed'||res.error==='service-not-allowed'){
-        st.textContent='🎤 צריך לאשר גישה למיקרופון'; heard.textContent='אפשר גם להפעיל "אישור הורה" באזור ההורים';
+        st.textContent='🎤 המיקרופון חסום'; heard.textContent=''; micHelp(res.error);
       } else if(res.error==='aborted'){ st.textContent='לחץ על המיקרופון וקרא בקול'; }
       else if(res.error==='network'){ st.textContent='אין חיבור לאינטרנט – נסה שוב'; }
       else { st.textContent='🤔 לא שמעתי, לחץ ונסה שוב'; }
@@ -644,6 +644,26 @@ function startListen(){
   rec.onend    = () => finish({ok:false,error:'no-speech'});
   try{ rec.start(); mic.classList.add('on'); st.textContent='🔴 מקשיב... קרא עכשיו'; heard.textContent=''; }
   catch(e){ rec=null; st.textContent='לא הצלחתי להפעיל את המיקרופון'; }
+}
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function micHelp(err){
+  const ios = IS_IOS ? `
+    <ol style="text-align:start;line-height:1.7;padding-inline-start:22px;margin:8px 0">
+      <li><b>הרשאת מיקרופון לאתר:</b> בספארי לחצו על <b>aA</b> (או על הסמל שליד הכתובת) ← <b>הגדרות אתר</b> ← <b>מיקרופון</b> ← <b>אפשר</b>.</li>
+      <li><b>הכתבה:</b> הגדרות ← כללי ← מקלדת ← <b>הפעלת הכתבה</b> (חייב להיות דלוק). ודאו שיש מקלדת <b>עברית</b>.</li>
+      <li><b>Siri:</b> הגדרות ← Siri – אם "Siri" ו"הכתבה" כבויים, ספארי לא מזהה דיבור.</li>
+      <li><b>זמן מסך:</b> אם יש הגבלות (הגדרות ← זמן מסך ← הגבלות תוכן ופרטיות) – לאפשר "הכתבה"/Siri.</li>
+      <li>אחר כך: לסגור את הכרטיסייה, לפתוח שוב את המשחק ולנסות.</li>
+    </ol>` : `
+    <ol style="text-align:start;line-height:1.7;padding-inline-start:22px;margin:8px 0">
+      <li>לחצו על סמל המנעול/ההגדרות שליד הכתובת ← <b>מיקרופון</b> ← <b>אפשר</b>.</li>
+      <li>ודאו שלכרום יש הרשאת מיקרופון בהגדרות המכשיר (הגדרות ← אפליקציות ← Chrome ← הרשאות).</li>
+      <li>רעננו את הדף ונסו שוב.</li>
+    </ol>`;
+  modal(`<div style="font-size:3rem">🎤</div><h2>${err==='service-not-allowed'?'זיהוי הדיבור כבוי במכשיר':'המיקרופון חסום'}</h2>
+    <div class="muted">כך מתקנים (פעם אחת, ע״י הורה):</div>${ios}
+    <div class="row"><button class="btn green" data-close>הבנתי</button><button class="btn ghost" id="toManual">👨‍👩‍👦 לעבור לאישור הורה</button></div>`);
+  document.getElementById('toManual').onclick=()=>parentGate();
 }
 function readDone(ok){
   if(run.locked) return; run.locked=true; stopRec();
