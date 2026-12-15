@@ -126,6 +126,9 @@ h2{margin:6px 0 12px;font-size:1.5rem}
 .dbox.act{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 4px rgba(79,140,255,.25);background:#fff}
 .dbox.good{border-color:var(--good);background:#eaffef}
 .dbox.wrong{border-color:var(--bad);background:#ffecec}
+.codeBoxes{direction:ltr;display:flex;gap:12px;justify-content:center;margin:16px 0 6px}
+.cbx{width:58px;height:66px;border-radius:16px;border:4px dashed #b8c4de;font-size:2rem;display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.cbx.on{border-style:solid;border-color:var(--accent)}
 .ansBox{display:inline-block;min-width:150px;padding:6px 16px;border-radius:16px;border:4px dashed #b8c4de;font-size:2.8rem;font-weight:800;direction:ltr;min-height:72px;background:#fbfcff}
 .ansBox.filled{border-style:solid;border-color:var(--accent)}
 .pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:380px;margin:16px auto 0}
@@ -183,7 +186,7 @@ h2{margin:6px 0 12px;font-size:1.5rem}
 /* =========================================================
    נתונים: רמות קושי, שלבים, חנות
    ========================================================= */
-const KID = 'איתי';
+let KID = 'איתי';   // שם השחקן הנוכחי (מתעדכן בכניסה עם קוד)
 const Q_PER_LEVEL = 5;      // 5 שאלות בשלב = עד 5 כוכבים
 const STARS_TO_PASS = 3;    // צריך לפחות 3 כוכבים כדי לעבור שלב
 
@@ -266,7 +269,7 @@ const AVATARS = [
   {id:'alien', em:'👽', name:'חייזר',    price:3000},
   {id:'ninja', em:'🥷', name:'נינג׳ה',   price:4000},
   {id:'king',  em:'👑', name:'מלך',      price:5000},
-  {id:'itai',  em:'🧒', name:'איתי!',    price:6000, img:'itai-avatar.jpg'},   // הדמות הכי יקרה – עם התמונה של איתי
+  {id:'itai',  em:'🧒', name:'איתי!',    price:6000, img:'itai-avatar.jpg', only:'1111'},   // הדמות הכי יקרה – עם התמונה של איתי
 ];
 const BGS = [
   {id:'sky',    name:'שמיים',  price:0,    css:'linear-gradient(#8fd3ff,#e0f4ff)'},
@@ -277,35 +280,94 @@ const BGS = [
   {id:'space',  name:'חלל',    price:1300, css:'linear-gradient(#0f0c29,#302b63,#24243e)'},
   {id:'rainbow',name:'קשת',    price:2000, css:'linear-gradient(#ff5f6d,#ffc371,#fff36b,#7cf29a,#6bc5ff,#b98cff)'},
   {id:'lava',   name:'הר געש', price:2500, css:'linear-gradient(#200122,#6f0000,#ff6a00)'},
-  {id:'itaispace', name:'החלל של איתי', price:3000, css:'#150c35 url(itai-space.jpg) center/cover no-repeat'},
+  {id:'itaispace', name:'החלל של איתי', price:3000, css:'#150c35 url(itai-space.jpg) center/cover no-repeat', only:'1111'},
 ];
 
 /* =========================================================
    שמירת מצב
    ========================================================= */
-const KEY = 'itai-learn-v1';
-const DEFAULT = {pts:{read:0, math:0}, avatar:'cat', bg:'sky', owned:['cat','sky'],
-  progress:{math:[], read:[]}, manualRead:false, sound:true, readInput:'mic', micOk:false};
-let S = load();
-function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)) || {};
-       const o = {...DEFAULT, ...s, progress:{...DEFAULT.progress, ...(s.progress||{})}, pts:{...DEFAULT.pts, ...(s.pts||{})}};
-       if(typeof s.points==='number'){   // מעבר מגרסה עם ניקוד משותף: הנקודות הולכות לנושא עם יותר כוכבים
-         const st = k => (o.progress[k]||[]).reduce((a,b)=>a+(b||0),0);
-         o.pts[st('math')>st('read')?'math':'read'] += s.points; delete o.points;
-       }
-       return o; }
-  catch(e){ return JSON.parse(JSON.stringify(DEFAULT)); }
+/* כל שחקן נכנס עם קוד בן 4 ספרות. ההתקדמות נשמרת במכשיר + בענן (אם הוגדר CLOUD_URL),
+   כך שאפשר להמשיך מכל מכשיר. */
+const CLOUD_URL = '';   // כתובת Firebase Realtime Database, למשל https://xxxx-default-rtdb.firebaseio.com
+const LEGACY_KEY = 'itai-learn-v1', CUR_KEY = 'itai-current', PKEY = c => 'itai-p-'+c;
+const DEFAULT = {name:'', pts:{read:0, math:0}, avatar:'cat', bg:'sky', owned:['cat','sky'],
+  progress:{math:[], read:[]}, manualRead:false, sound:true, readInput:'mic', micOk:false, updatedAt:0};
+const blank = () => JSON.parse(JSON.stringify(DEFAULT));
+let CODE = null, S = blank();
+function normalize(s){
+  s = s || {};
+  const o = {...DEFAULT, ...s, progress:{...DEFAULT.progress, ...(s.progress||{})}, pts:{...DEFAULT.pts, ...(s.pts||{})}};
+  o.owned = Array.isArray(o.owned) ? o.owned : ['cat','sky'];
+  ['math','read'].forEach(k=>{ if(!Array.isArray(o.progress[k])) o.progress[k]=Object.values(o.progress[k]||{}); });
+  if(typeof s.points==='number'){   // מעבר מגרסה עם ניקוד משותף: הנקודות הולכות לנושא עם יותר כוכבים
+    const st = k => (o.progress[k]||[]).reduce((a,b)=>a+(b||0),0);
+    o.pts[st('math')>st('read')?'math':'read'] += s.points;
+  }
+  delete o.points;
+  return o;
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+// בוחרים בין העותק במכשיר לעותק בענן: החדש יותר, אבל לעולם לא פרופיל ריק במקום פרופיל עם התקדמות
+const worth = p => !p ? -1 : (p.pts.read+p.pts.math) + p.owned.length*10 + ['math','read'].reduce((a,k)=>a+p.progress[k].reduce((x,y)=>x+(y||0),0),0)*5;
+function pickBest(a, b){
+  if(!a) return b; if(!b) return a;
+  const ea = worth(a) <= 20, eb = worth(b) <= 20;   // 20 = פרופיל חדש (2 פריטים בסיסיים)
+  if(ea && !eb) return b; if(eb && !ea) return a;
+  return (b.updatedAt||0) > (a.updatedAt||0) ? b : a;
+}
+function readLocal(code){ try{ const raw=localStorage.getItem(PKEY(code)); return raw ? normalize(JSON.parse(raw)) : null; }catch(e){ return null; } }
+// המשחק הישן של איתי (לפני הקודים) עובר לקוד 1111
+function migrateLegacy(){
+  try{
+    const raw = localStorage.getItem(LEGACY_KEY);
+    if(raw && !localStorage.getItem(PKEY('1111'))){
+      const o = normalize(JSON.parse(raw)); o.name = o.name || 'איתי'; o.updatedAt = Date.now();
+      localStorage.setItem(PKEY('1111'), JSON.stringify(o));
+    }
+    if(raw) localStorage.removeItem(LEGACY_KEY);
+    const ph = localStorage.getItem('itai-photo');
+    if(ph){ if(!localStorage.getItem('itai-photo-1111')) localStorage.setItem('itai-photo-1111', ph); localStorage.removeItem('itai-photo'); }
+  }catch(e){}
+}
+function save(){
+  if(!CODE) return;
+  S.updatedAt = Date.now();
+  try{ localStorage.setItem(PKEY(CODE), JSON.stringify(S)); }catch(e){}
+  cloudPush();
+}
+/* ---------- ענן ---------- */
+let pushTimer=null, pushPending=false;
+function cloudPush(){
+  if(!CLOUD_URL || !CODE) return;
+  pushPending=true; clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>{
+    const code=CODE, body=JSON.stringify(S);
+    fetch(`${CLOUD_URL}/players/${code}.json`, {method:'PUT', body})
+      .then(r=>{ if(r.ok) pushPending=false; }).catch(()=>{});
+  }, 1200);
+}
+function cloudPull(code){
+  if(!CLOUD_URL) return Promise.resolve(undefined);
+  const ctl = 'AbortController' in window ? new AbortController() : null;
+  const t = setTimeout(()=>ctl&&ctl.abort(), 7000);
+  return fetch(`${CLOUD_URL}/players/${code}.json`, {cache:'no-store', signal:ctl&&ctl.signal})
+    .then(r=>r.ok ? r.json() : Promise.reject(r.status))
+    .then(j=>j ? normalize(j) : null)
+    .catch(()=>undefined)            // undefined = אין חיבור
+    .finally(()=>clearTimeout(t));
+}
+window.addEventListener('online', ()=>{ if(pushPending) cloudPush(); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState!=='visible' || !CODE || !CLOUD_URL || screen!=='home') return;
+  cloudPull(CODE).then(r=>{ if(r && pickBest(S,r)===r && r.updatedAt > S.updatedAt){ S=r; KID=S.name||KID; localStorage.setItem(PKEY(CODE), JSON.stringify(S)); goHome(); } });
+});
 
 const starsOf = (subj,i) => S.progress[subj][i] || 0;
 const unlocked = (subj,i) => i===0 || starsOf(subj,i-1) >= STARS_TO_PASS;
 const currentIdx = subj => { let c=0; SUBJECTS[subj].levels.forEach((_,i)=>{ if(unlocked(subj,i)) c=i; }); return c; };
 const totalStars = subj => S.progress[subj].reduce((a,b)=>a+(b||0),0);
-const PHOTO_KEY='itai-photo';
+const photoKey = () => 'itai-photo-'+CODE;
 const DEFAULT_PHOTO='itai-avatar.jpg';   // האווטאר של איתי במסך הפתיחה (אפשר להחליף באזור ההורים)
-const getPhoto = () => { try{ return localStorage.getItem(PHOTO_KEY) || DEFAULT_PHOTO; }catch(e){ return DEFAULT_PHOTO; } };
+const getPhoto = () => { try{ return localStorage.getItem(photoKey()) || (CODE==='1111' ? DEFAULT_PHOTO : null); }catch(e){ return CODE==='1111' ? DEFAULT_PHOTO : null; } };
 const avHtml = a => a.img ? `<img class="avimg" src="${a.img}" alt="${a.name}">` : a.em;
 const avatarEm = () => avHtml(AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]);
 
@@ -401,14 +463,15 @@ function goHome(){
       <button class="tab ${shopTab==='av'?'on':''}" data-t="av">🐾 דמויות</button>
       <button class="tab ${shopTab==='bg'?'on':''}" data-t="bg">🎨 רקעים</button>
     </div>
-    <div class="grid">${(shopTab==='av'?AVATARS:BGS).map(shopItem).join('')}</div>
+    <div class="grid">${(shopTab==='av'?AVATARS:BGS).filter(it=>!it.only||it.only===CODE).map(shopItem).join('')}</div>
   </div>
-  <button class="parentBtn" id="parent">⚙️ אזור הורים</button>`;
+  <div class="row" style="margin-top:22px;gap:22px"><button class="parentBtn" id="switchP" style="margin:0">🔄 החלפת שחקן (קוד ${CODE})</button><button class="parentBtn" id="parent" style="margin:0">⚙️ אזור הורים</button></div>`;
   app.querySelectorAll('.subj').forEach(b=>b.onclick=()=>{ sfx.tap(); goMap(b.dataset.s); });
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ sfx.tap(); shopTab=b.dataset.t; goHome(); });
   app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy, b));
   app.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>equip(b.dataset.use));
   document.getElementById('parent').onclick = parentGate;
+  document.getElementById('switchP').onclick = ()=>{ sfx.tap(); try{ localStorage.removeItem(CUR_KEY); }catch(e){} CODE=null; showLogin(); };
   window.scrollTo(0,0);
 }
 function shopItem(it){
@@ -608,6 +671,7 @@ function checkMath(){
   }
 }
 document.addEventListener('keydown', e=>{
+  if(screen==='login'){ if(/^[0-9]$/.test(e.key)) loginKey(e.key); else if(e.key==='Backspace') loginKey('del'); else if(e.key==='Enter') loginKey('ok'); return; }
   if(screen!=='level' || !run) return;
   if(run.subj==='math'){
     if(/^[0-9]$/.test(e.key)) mathKey(e.key);
@@ -904,7 +968,7 @@ function settings(){
   document.getElementById('giftR').onclick=()=>{ award(100,'read'); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('giftM').onclick=()=>{ award(100,'math'); sfx.buy(); if(screen==='home') goHome(); };
   document.getElementById('reset').onclick=()=>{
-    if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ S=JSON.parse(JSON.stringify(DEFAULT)); save(); closeModal(); goHome(); }
+    if(confirm('למחוק את כל ההתקדמות של '+KID+'?')){ const nm=S.name; S=blank(); S.name=nm; save(); closeModal(); goHome(); }
   };
 }
 
@@ -920,7 +984,7 @@ function cropPhoto(img){
   modal(`<h2>📷 מסדרים את הפנים</h2><div class="muted">גוררים את התמונה · מגדילים עם הפס</div>
     <canvas id="cv" width="${V}" height="${V}" style="width:${V}px;height:${V}px;border-radius:50%;touch-action:none;margin:12px auto;display:block;box-shadow:0 0 0 6px #ffd86b;cursor:grab;background:#eee"></canvas>
     <input id="zm" type="range" min="1" max="4" step="0.01" value="1" style="width:80%">
-    <div class="row"><button class="btn green" id="ok">שמירה ✔</button>${localStorage.getItem(PHOTO_KEY)?'<button class="btn red" id="del">חזרה לתמונה המקורית</button>':''}<button class="btn ghost" data-close>ביטול</button></div>`);
+    <div class="row"><button class="btn green" id="ok">שמירה ✔</button>${localStorage.getItem(photoKey())?'<button class="btn red" id="del">חזרה לתמונה המקורית</button>':''}<button class="btn ghost" data-close>ביטול</button></div>`);
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
   const draw=()=>{ const sc=scale*zoom, w=img.width*sc, h=img.height*sc;
     ox=Math.min(0,Math.max(V-w,ox)); oy=Math.min(0,Math.max(V-h,oy));
@@ -935,13 +999,94 @@ function cropPhoto(img){
   document.getElementById('ok').onclick=()=>{
     const out=document.createElement('canvas'); out.width=out.height=256;
     const sc=scale*zoom*256/V; out.getContext('2d').drawImage(img,ox*256/V,oy*256/V,img.width*sc,img.height*sc);
-    try{ localStorage.setItem(PHOTO_KEY,out.toDataURL('image/jpeg',.85)); }catch(e){ toast('לא הצלחתי לשמור את התמונה'); return; }
+    try{ localStorage.setItem(photoKey(),out.toDataURL('image/jpeg',.85)); }catch(e){ toast('לא הצלחתי לשמור את התמונה'); return; }
     closeModal(); updateTop(); if(screen==='home') goHome(); toast('📷 התמונה נשמרה! הדמות "'+KID+'!" מחכה בחנות');
   };
-  const del=document.getElementById('del'); if(del) del.onclick=()=>{ localStorage.removeItem(PHOTO_KEY); closeModal(); updateTop(); if(screen==='home') goHome(); };
+  const del=document.getElementById('del'); if(del) del.onclick=()=>{ localStorage.removeItem(photoKey()); closeModal(); updateTop(); if(screen==='home') goHome(); };
 }
 
-goHome();
+/* ---------- כניסה עם קוד שחקן ---------- */
+function knownPlayers(){
+  const out=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith('itai-p-')){ const c=k.slice(7), p=readLocal(c); if(p) out.push({code:c, p}); } } }catch(e){}
+  return out.sort((a,b)=>(b.p.updatedAt||0)-(a.p.updatedAt||0));
+}
+let loginCode='';
+function showLogin(msg){
+  stopRec(); run=null; screen='login'; loginCode=''; setTitle('מי משחק?');
+  document.getElementById('topbar').style.display='none';
+  document.body.style.background=BGS[0].css;
+  const ps=knownPlayers();
+  app.innerHTML = `<div class="card" style="text-align:center;margin-top:14px">
+      <div style="font-size:3.4rem">🎮</div><h2 style="font-size:1.9rem">מי משחק?</h2>
+      <div class="muted">הקלד את הקוד הסודי שלך (4 ספרות)</div>
+      <div class="codeBoxes" id="cb">${[0,1,2,3].map(i=>`<div class="cbx"></div>`).join('')}</div>
+      <div class="fb no" id="lmsg">${msg||''}</div>
+      <div class="pad" id="lpad">
+        ${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}
+        <button class="del" data-k="del">⌫</button><button data-k="0">0</button><button class="ok" data-k="ok">✔</button>
+      </div>
+    </div>
+    ${ps.length?`<div class="card" style="margin-top:14px;text-align:center"><div class="muted" style="margin-bottom:8px">שיחקו במכשיר הזה:</div>
+      <div class="row" style="margin-top:0">${ps.map(x=>`<button class="btn ghost" data-code="${x.code}">${avHtml(AVATARS.find(a=>a.id===x.p.avatar)||AVATARS[0])} ${x.p.name||'שחקן'}</button>`).join('')}</div>
+      <div class="muted" style="font-size:.85rem;margin-top:8px">לחיצה על שם עדיין דורשת את הקוד</div></div>`:''}`;
+  document.querySelectorAll('#lpad button').forEach(b=>b.onclick=()=>loginKey(b.dataset.k));
+  document.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{ sfx.tap(); document.getElementById('lmsg').className='fb';
+    document.getElementById('lmsg').textContent='שלום '+b.textContent.trim()+'! הקלד את הקוד שלך'; });
+}
+function loginKey(k){
+  if(screen!=='login') return;
+  if(k==='del') loginCode=loginCode.slice(0,-1);
+  else if(k==='ok'){ if(loginCode.length===4) doLogin(loginCode); return; }
+  else if(loginCode.length<4) loginCode+=k;
+  sfx.tap();
+  document.querySelectorAll('#cb .cbx').forEach((b,i)=>{ b.textContent=loginCode[i]?'●':''; b.classList.toggle('on',!!loginCode[i]); });
+  if(loginCode.length===4) setTimeout(()=>{ if(screen==='login' && loginCode.length===4) doLogin(loginCode); }, 250);
+}
+async function doLogin(code){
+  screen='loading';
+  app.innerHTML=`<div class="card" style="text-align:center;margin-top:30px"><div style="font-size:3rem">⏳</div><h2>מתחבר...</h2></div>`;
+  const local = readLocal(code), remote = await cloudPull(code);
+  const p = pickBest(local, remote || null);
+  if(!p){
+    if(remote===undefined && CLOUD_URL){ showLogin('אין חיבור לאינטרנט – נסו שוב'); return; }
+    return newPlayer(code);
+  }
+  enter(code, p, remote===undefined && !!CLOUD_URL);
+}
+function newPlayer(code){
+  screen='loading';
+  app.innerHTML=`<div class="card" style="text-align:center;margin-top:14px">
+    <div style="font-size:3rem">👋</div><h2>שחקן חדש! קוד ${code}</h2><div class="muted">מה השם שלך?</div>
+    <input id="nm" type="text" maxlength="14" autocomplete="off" style="font-size:1.8rem;width:min(90%,320px);text-align:center;padding:10px;border-radius:16px;border:3px solid #dbe3f2;font-family:inherit;margin:14px 0">
+    <div class="row"><button class="btn green" id="go">יאללה! 🚀</button><button class="btn ghost" id="back">חזרה</button></div></div>`;
+  const nm=document.getElementById('nm'); setTimeout(()=>nm.focus(),50);
+  const go=()=>{ const n=nm.value.trim(); if(!n){ nm.focus(); return; } const p=blank(); p.name=n; enter(code,p,false,true); };
+  document.getElementById('go').onclick=go; nm.onkeydown=e=>{ if(e.key==='Enter') go(); };
+  document.getElementById('back').onclick=()=>showLogin();
+}
+function enter(code, p, offline, isNew, noPush){
+  CODE=code; S=p; KID=S.name||'שחקן';
+  try{ localStorage.setItem(CUR_KEY, code); localStorage.setItem(PKEY(code), JSON.stringify(S)); }catch(e){}
+  if(CLOUD_URL && !noPush) cloudPush();          // מעלה לענן (גם את מה שנצבר במכשיר הזה)
+  document.getElementById('topbar').style.display='';
+  goHome();
+  if(offline) toast('אין חיבור לענן – משחקים במכשיר, יסונכרן אחר כך');
+  else if(isNew) toast('🎉 ברוך הבא '+KID+'! זכור את הקוד שלך: '+code);
+}
+async function boot(){
+  migrateLegacy();
+  let cur=null; try{ cur=localStorage.getItem(CUR_KEY); }catch(e){}
+  if(cur && readLocal(cur)){
+    const local=readLocal(cur); enter(cur, local, false, false, true);
+    const remote=await cloudPull(cur);
+    if(remote===undefined || CODE!==cur) return;
+    if(pickBest(S, remote)===remote && remote!==null){ S=remote; KID=S.name||KID; localStorage.setItem(PKEY(cur), JSON.stringify(S)); if(screen==='home') goHome(); }
+    else cloudPush();
+  } else showLogin();
+}
+
+boot();
 </script>
 </body>
 </html>
