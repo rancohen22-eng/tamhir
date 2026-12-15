@@ -460,7 +460,7 @@ function goHome(){
     <button class="subj math" data-s="math"><div class="ic">➕</div><div class="nm">חשבון</div><div class="pr">${sc('math')}</div><div class="pr">💎 ${S.pts.math.toLocaleString('he-IL')} נקודות</div></button>
   </div>
   <div class="card">
-    <div class="shopHead"><h2>🎁 חנות המתנות</h2><div class="muted">📖 ${S.pts.read.toLocaleString('he-IL')} · ➕ ${S.pts.math.toLocaleString('he-IL')}</div></div>
+    <div class="shopHead"><h2>🎁 חנות המתנות</h2><div class="muted">יש לך <b>${(S.pts.read+S.pts.math).toLocaleString('he-IL')}</b> 💎</div></div>
     <div class="tabs">
       <button class="tab ${shopTab==='av'?'on':''}" data-t="av">🐾 דמויות</button>
       <button class="tab ${shopTab==='bg'?'on':''}" data-t="bg">🎨 רקעים</button>
@@ -482,31 +482,36 @@ function shopItem(it){
   let btn;
   if(sel) btn = `<button class="usedBtn">✔ נבחר</button>`;
   else if(owned) btn = `<button class="useBtn" data-use="${it.id}">בחר</button>`;
-  else btn = `<button class="price ${maxPts()<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
+  else btn = `<button class="price ${totalPts()<it.price?'cant':''}" data-buy="${it.id}">💎 ${it.price.toLocaleString('he-IL')}</button>`;
   return `<div class="item ${sel?'sel':''} ${it.id==='itai'?'legend':''}">${it.id==='itai'?'<div class="legTag">👑 הכי יקרה</div>':''}${!owned?'<span class="lockTag">🔒</span>':''}${pic}<div class="nm">${it.name}</div>${btn}</div>`;
 }
-const maxPts = () => Math.max(S.pts.read, S.pts.math);
+const totalPts = () => S.pts.read + S.pts.math;     // בחנות משלמים מהנקודות של שני הנושאים יחד
 const findItem = id => AVATARS.find(a=>a.id===id) || BGS.find(b=>b.id===id);
 function buy(id, btn){
-  const it = findItem(id);
-  if(maxPts() < it.price){
+  const it = findItem(id), fmt = n => n.toLocaleString('he-IL');
+  if(totalPts() < it.price){
     sfx.bad(); btn.closest('.item').classList.add('shake');
     setTimeout(()=>btn.closest('.item')?.classList.remove('shake'),400);
-    modal(`<div style="font-size:3rem">😅</div><h2>חסרות לך עוד ${(it.price-maxPts()).toLocaleString('he-IL')} נקודות</h2>
-      <div class="muted">משלמים מנקודות של נושא אחד: 📖 קריאה (${S.pts.read.toLocaleString('he-IL')}) או ➕ חשבון (${S.pts.math.toLocaleString('he-IL')}).<br>קרא עוד מילים או פתור עוד תרגילים!</div>
+    modal(`<div style="font-size:3rem">😅</div><h2>חסרות לך עוד ${fmt(it.price-totalPts())} נקודות</h2>
+      <div class="muted">יש לך ${fmt(totalPts())} נקודות (📖 ${fmt(S.pts.read)} + ➕ ${fmt(S.pts.math)}).<br>קרא עוד מילים או פתור עוד תרגילים!</div>
       <div class="row"><button class="btn" data-close>הבנתי</button></div>`);
     return;
   }
+  // קודם מהנושא שיש בו יותר נקודות, והשאר מהנושא השני
+  const big = S.pts.read >= S.pts.math ? 'read' : 'math', small = big==='read' ? 'math' : 'read';
+  const fromBig = Math.min(S.pts[big], it.price), fromSmall = it.price - fromBig;
+  const label = {read:'📖', math:'➕'};
   const pic = it.em ? `<div style="font-size:4rem">${avHtml(it)}</div>` : `<div class="sw" style="height:80px;border-radius:18px;background:${it.css}"></div>`;
-  modal(`${pic}<h2>לקנות את "${it.name}"?</h2><div class="muted">המחיר: ${it.price.toLocaleString('he-IL')} נקודות · במה משלמים?</div>
-    <div class="row">${['read','math'].filter(k=>S.pts[k]>=it.price).map(k=>`<button class="btn ${k==='read'?'red':''}" data-pay="${k}">${k==='read'?'📖 נקודות קריאה':'➕ נקודות חשבון'} (${S.pts[k].toLocaleString('he-IL')})</button>`).join('')}</div>
-    <div class="row"><button class="btn ghost" data-close>לא עכשיו</button></div>`);
-  M.querySelectorAll('[data-pay]').forEach(b=>b.onclick = () => {
-    const k=b.dataset.pay; if(S.pts[k]<it.price || S.owned.includes(it.id)) return;
-    S.pts[k] -= it.price; S.owned.push(it.id);
+  modal(`${pic}<h2>לקנות את "${it.name}"?</h2>
+    <div class="muted">המחיר: ${fmt(it.price)} נקודות · יש לך ${fmt(totalPts())}</div>
+    <div class="muted" style="font-size:.9rem;margin-top:4px">יורד: ${label[big]} ${fmt(fromBig)}${fromSmall?` + ${label[small]} ${fmt(fromSmall)}`:''}</div>
+    <div class="row"><button class="btn green" id="yes">כן, קנה! 🛒</button><button class="btn ghost" data-close>לא עכשיו</button></div>`);
+  document.getElementById('yes').onclick = () => {
+    if(totalPts() < it.price || S.owned.includes(it.id)) return;
+    S.pts[big] -= fromBig; S.pts[small] -= fromSmall; S.owned.push(it.id);
     if(it.em) S.avatar=it.id; else S.bg=it.id;
-    save(); closeModal(); sfx.buy(); confetti(50); goHome(); updateTop(k);
-  });
+    save(); closeModal(); sfx.buy(); confetti(50); goHome(); updateTop(fromSmall?true:big);
+  };
 }
 function equip(id){ const it=findItem(id); if(it.em) S.avatar=id; else S.bg=id; save(); sfx.tap(); goHome(); }
 
