@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9dbe0"/><stop offset=".5" stop-color="#8e9199"/><stop offset="1" stop-color="#c9ccd2"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7b5cff"/><stop offset=".55" stop-color="#ff5fa2"/><stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- צל -->
+  <ellipse cx="128" cy="246" rx="58" ry="7" fill="#000" opacity=".15"/>
+  <!-- מסגרת -->
+  <rect x="66" y="8" width="124" height="234" rx="26" fill="url(#frame)"/>
+  <rect x="62" y="62" width="5" height="22" rx="2" fill="#9a9da5"/>
+  <rect x="62" y="92" width="5" height="22" rx="2" fill="#9a9da5"/>
+  <rect x="189" y="78" width="5" height="34" rx="2" fill="#9a9da5"/>
+  <!-- מסך -->
+  <rect x="72" y="14" width="112" height="222" rx="21" fill="#111"/>
+  <rect x="76" y="18" width="104" height="214" rx="18" fill="url(#wall)"/>
+  <!-- אי דינמי -->
+  <rect x="108" y="24" width="40" height="11" rx="5.5" fill="#000"/>
+  <!-- שעה -->
+  <text x="128" y="62" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">9:41</text>
+  <!-- אפליקציות -->
+  <g>
+    <rect x="86" y="78" width="20" height="20" rx="5" fill="#34c759"/>
+    <rect x="112" y="78" width="20" height="20" rx="5" fill="#0a84ff"/>
+    <rect x="138" y="78" width="20" height="20" rx="5" fill="#ffcc00"/>
+    <rect x="86" y="106" width="20" height="20" rx="5" fill="#ff3b30"/>
+    <rect x="112" y="106" width="20" height="20" rx="5" fill="#ffffff"/>
+    <rect x="138" y="106" width="20" height="20" rx="5" fill="#5856d6"/>
+    <rect x="86" y="134" width="20" height="20" rx="5" fill="#ff9500"/>
+    <rect x="112" y="134" width="20" height="20" rx="5" fill="#30b0c7"/>
+    <rect x="138" y="134" width="20" height="20" rx="5" fill="#af52de"/>
+    <rect x="164" y="78" width="10" height="20" rx="3" fill="#fff" opacity="0"/>
+    <!-- סמלים קטנים בתוך האפליקציות -->
+    <circle cx="96" cy="88" r="5" fill="#fff"/>
+    <path d="M117 92 l5 -8 l5 8 z" fill="#fff"/>
+    <path d="M148 82 l2 4 l4 1 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 l4 -1 z" fill="#fff"/>
+    <path d="M91 116 q5 -8 10 0 q-5 6 -10 0" fill="#fff"/>
+    <circle cx="122" cy="116" r="5" fill="none" stroke="#ff3b30" stroke-width="2.5"/>
+    <rect x="143" y="111" width="10" height="10" rx="2" fill="#fff"/>
+    <circle cx="96" cy="144" r="4" fill="#fff"/>
+    <path d="M117 148 h10 M122 139 v10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M143 148 l5 -9 l5 9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- סרגל תחתון -->
+  <rect x="84" y="196" width="88" height="28" rx="12" fill="#fff" opacity=".3"/>
+  <rect x="91" y="200" width="18" height="18" rx="5" fill="#34c759"/>
+  <rect x="113" y="200" width="18" height="18" rx="5" fill="#0a84ff"/>
+  <rect x="135" y="200" width="18" height="18" rx="5" fill="#ff2d55"/>
+  <rect x="157" y="200" width="12" height="18" rx="4" fill="#fff" opacity="0"/>
+  <rect x="110" y="227" width="36" height="3" rx="1.5" fill="#fff" opacity=".9"/>
+  <!-- ברק -->
+  <rect x="76" y="18" width="104" height="214" rx="18" fill="url(#shine)"/>
+</svg>
